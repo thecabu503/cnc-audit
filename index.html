@@ -3,1378 +3,735 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>SMOOSS Enterprise — Smart CNC Dashboard V2 | CNC Machine Audit</title>
-  
-  <!-- Tailwind CSS CDN -->
+  <title>CNC Machine Audit — Re-setting Audit System</title>
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- jsQR Library for Fallback WebRTC Scanning -->
+  <!-- jsQR Engine for real-time camera & photo scanning -->
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background-color: #f8fafc;
+      background-color: #f1f5f9;
       color: #1e293b;
-      -webkit-tap-highlight-color: transparent;
     }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
+    @keyframes scanline {
+      0% { top: 15%; opacity: 0.8; }
+      50% { top: 85%; opacity: 1; }
+      100% { top: 15%; opacity: 0.8; }
     }
-    /* Scanner laser animation */
-    @keyframes scanLaser {
-      0% { top: 10%; opacity: 0.3; }
-      50% { top: 90%; opacity: 1; }
-      100% { top: 10%; opacity: 0.3; }
-    }
-    .scan-laser {
-      animation: scanLaser 2s ease-in-out infinite;
+    .animate-scanline {
+      animation: scanline 2.2s ease-in-out infinite;
     }
   </style>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-800 pb-20">
+<body class="bg-slate-100 text-slate-800 min-h-screen selection:bg-blue-500/20 pb-28 md:pb-16">
 
-  <!-- Top Navigation Bar (White Theme) -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 sm:px-8 shadow-sm">
-    <div class="max-w-4xl mx-auto flex items-center justify-between">
+  <!-- Top Sticky Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shadow-sm">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
           <i data-lucide="clipboard-check" class="w-5 h-5"></i>
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <span class="text-xs font-black text-blue-600 uppercase tracking-widest">Audit System</span>
-            <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-mono border border-slate-200 font-semibold">V2.0</span>
+            <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-none">CNC Machine Audit</h1>
+            <span class="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 font-bold px-2 py-0.5 rounded-full">Re-setting</span>
           </div>
-          <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">CNC Machine Audit</h1>
+          <p class="text-[11px] text-slate-500 mt-0.5">E&amp;H Precision (Thailand) • Quality Verification</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <div class="px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-full flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-          <span class="text-[10px] font-mono text-blue-700 font-bold uppercase tracking-wider">RE-SETTING AUDIT</span>
-        </div>
+        <span class="text-[10px] font-mono font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-2 py-1 rounded-md">Live v2.7</span>
       </div>
     </div>
   </header>
 
   <!-- Main Container -->
-  <main class="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+  <main class="max-w-4xl mx-auto p-3 sm:p-6 space-y-5">
 
-    <!-- Form Container -->
-    <form id="auditForm" class="space-y-6">
+    <!-- Form Start -->
+    <form id="cncAuditForm" class="space-y-5">
 
-      <!-- ========================================== -->
-      <!-- SECTION 1: ข้อมูลทั่วไป (System Identification) -->
-      <!-- ========================================== -->
-      <section class="space-y-3">
+      <!-- ── SECTION 1: ข้อมูลทั่วไป (General Information) ── -->
+      <div id="section-1" class="space-y-3">
         <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <span class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-black text-white shadow-md">1</span>
-            <h2 class="text-lg font-black text-slate-900 tracking-tight">ข้อมูลทั่วไป</h2>
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-black text-white shadow-sm">1</span>
+            <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">ข้อมูลทั่วไป</h2>
           </div>
-          <button 
-            type="button" 
-            id="btnOpenScan" 
-            class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-full px-4 h-9 shadow-sm transition-all text-xs font-bold flex items-center gap-1.5"
-          >
-            <i data-lucide="qr-code" class="w-4 h-4"></i>
-            <span>RAPID SCAN</span>
-          </button>
+          <span class="text-[11px] font-mono text-slate-400 uppercase tracking-wider">System Identification</span>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
-          
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Machine Selection -->
-            <div class="space-y-1.5">
-              <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Machine Selection</label>
-              <div class="relative">
-                <input 
-                  type="text" 
-                  id="machineId" 
-                  placeholder="เช่น K-10, M-05, Y-14" 
-                  required
-                  class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-2xl h-12 px-4 text-sm font-mono text-slate-900 placeholder-slate-400 transition uppercase"
-                >
-                <i data-lucide="cpu" class="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2"></i>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+
+          <!-- Rapid Scan Box (Light Mode + Camera Selector + Zoom + iOS Fallback) -->
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-blue-50/80 border border-blue-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <i data-lucide="qr-code" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-xs sm:text-sm text-slate-900">Rapid Scan Label หน้างาน</h3>
+                  <p class="text-[11px] text-slate-500">สแกนแยก Part &amp; Lot อัตโนมัติ (แก้ไขเองได้ตลอดเวลา)</p>
+                </div>
+              </div>
+
+              <button type="button" id="btnToggleScan" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition shrink-0">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span id="scanBtnText">เปิดกล้องสแกน</span>
+              </button>
+            </div>
+
+            <!-- Live Camera Viewport & Toolbar -->
+            <div id="scannerContainer" class="hidden space-y-2 pt-2 border-t border-blue-200">
+              
+              <!-- Camera Tools: Select Camera + Zoom -->
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded-xl border border-blue-200 text-xs">
+                
+                <!-- Camera Select Dropdown -->
+                <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                  <i data-lucide="video" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                  <select id="cameraSelect" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-1.5 text-xs text-slate-800 font-medium outline-none">
+                    <option value="">กำลังค้นหากล้อง...</option>
+                  </select>
+                </div>
+
+                <!-- Zoom Controls -->
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="text-[11px] font-bold text-slate-500 mr-1 flex items-center gap-0.5">
+                    <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-blue-600"></i> ซูม:
+                  </span>
+                  <button type="button" data-zoom="1" class="btn-zoom px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-blue-600 text-white border-blue-600">1x</button>
+                  <button type="button" data-zoom="1.5" class="btn-zoom px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-100">1.5x</button>
+                  <button type="button" data-zoom="2" class="btn-zoom px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-100">2x</button>
+                  <button type="button" data-zoom="3" class="btn-zoom px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-100">3x</button>
+                </div>
+              </div>
+
+              <!-- Video Box with Zoom Viewport -->
+              <div class="relative overflow-hidden rounded-xl border-2 border-blue-500 bg-black aspect-square max-h-72 mx-auto">
+                <video id="liveVideo" class="w-full h-full object-cover transition-transform duration-200" playsinline webkit-playsinline autoplay muted></video>
+                <canvas id="qrCanvas" class="hidden"></canvas>
+                
+                <!-- Corner guides + scan line -->
+                <div class="absolute inset-0 pointer-events-none">
+                  <div class="absolute top-[15%] left-[15%] w-6 h-6 border-t-2 border-l-2 border-emerald-400"></div>
+                  <div class="absolute top-[15%] right-[15%] w-6 h-6 border-t-2 border-r-2 border-emerald-400"></div>
+                  <div class="absolute bottom-[15%] left-[15%] w-6 h-6 border-b-2 border-l-2 border-emerald-400"></div>
+                  <div class="absolute bottom-[15%] right-[15%] w-6 h-6 border-b-2 border-r-2 border-emerald-400"></div>
+                  <div class="absolute left-[15%] right-[15%] h-0.5 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-scanline"></div>
+                  <div class="absolute inset-x-0 bottom-3 flex justify-center">
+                    <span class="bg-black/70 backdrop-blur-md px-3 py-1 rounded-full text-[10px] text-emerald-300 font-mono tracking-wider">
+                      ● วาง QR Code ในกรอบ
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <p class="text-center text-[11px] text-slate-500">
+                รักษาระยะ 15-25 ซม. หากภาพไม่ชัดให้เลือกกล้องอื่น หรือกดปุ่ม <b>1.5x / 2x</b>
+              </p>
+            </div>
+
+            <!-- iOS / WebView Fallback Box (Shown automatically when Live Camera is unavailable/blocked) -->
+            <div id="fallbackScanBox" class="hidden space-y-2.5 pt-2 border-t border-blue-200">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+                <div class="flex items-center gap-1.5 font-bold text-xs">
+                  <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                  <span>เบราว์เซอร์เครื่องนี้ปิดกั้นกล้อง Live</span>
+                </div>
+                <p id="fallbackReasonText" class="text-[11px] text-amber-800 leading-relaxed">
+                  มักพบใน iPhone เมื่อเปิดผ่าน Chrome/LINE/Teams หรือเปิดผ่าน HTTP — สามารถกดปุ่มสีเขียวด้านล่างเพื่อใช้กล้องหลักถ่ายสแกน QR ได้ทันที หรือสลับไปเปิดลิงก์ด้วยแอป <b>Safari</b>
+                </p>
               </div>
             </div>
 
-            <!-- Technician Field -->
-            <div class="space-y-1.5">
-              <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Technician (ID) *</label>
-              <div class="relative">
-                <input 
-                  type="text" 
-                  id="techId" 
-                  placeholder="เช่น 1356, 1923" 
-                  required
-                  class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-2xl h-12 px-4 text-sm font-mono text-slate-900 placeholder-slate-400 transition uppercase"
-                >
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2"></i>
+            <!-- Native Camera Photo Scan Button (Always works 100% on iPhone & Android) -->
+            <input type="file" id="qrFileInput" accept="image/*" capture="environment" class="hidden">
+            <div id="nativeScanRow" class="hidden">
+              <button type="button" id="btnNativePhotoScan" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span id="nativePhotoScanText">ถ่ายรูปสแกนด้วยกล้องหลัก (รองรับ iPhone 100%)</span>
+              </button>
+            </div>
+
+            <!-- Scan Badge Success -->
+            <div id="scanBadge" class="hidden p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                <span id="scanBadgeText" class="font-medium">สแกนสำเร็จ: แยกข้อมูลเรียบร้อย</span>
               </div>
+              <span class="text-[10px] text-emerald-700 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded font-bold">แก้ไขได้</span>
             </div>
           </div>
 
-          <!-- Part & Lot Details (Blue Tinted Box) -->
-          <div class="p-4 sm:p-5 border border-blue-200 rounded-2xl bg-blue-50/60 space-y-4">
-            <div class="flex items-center justify-between">
-              <span class="text-blue-700 font-black text-xs uppercase tracking-widest flex items-center gap-1.5">
-                <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-600"></i> Part &amp; Lot Details
-              </span>
-              <span id="scanSuccessPill" class="hidden text-[10px] bg-emerald-100 border border-emerald-300 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">
-                ✓ Auto-Filled
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="space-y-1.5">
-                <label class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Part Number *</label>
-                <input 
-                  type="text" 
-                  id="partNo" 
-                  placeholder="Automatic Scan หรือพิมพ์เอง" 
-                  required
-                  class="w-full bg-white border border-blue-200 focus:border-blue-500 rounded-xl h-11 px-3.5 font-mono text-sm text-blue-950 font-bold placeholder-slate-400 transition uppercase"
-                >
-              </div>
-              <div class="space-y-1.5">
-                <label class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Lot No. *</label>
-                <input 
-                  type="text" 
-                  id="lotNo" 
-                  placeholder="Automatic Scan หรือพิมพ์เอง" 
-                  required
-                  class="w-full bg-white border border-blue-200 focus:border-blue-500 rounded-xl h-11 px-3.5 font-mono text-sm text-blue-950 font-bold placeholder-slate-400 transition uppercase"
-                >
-              </div>
-            </div>
-          </div>
-
-          <!-- Audit Type, Date, Time, Auditor -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div class="space-y-1.5">
-              <label class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Audit Type *</label>
-              <select id="auditType" required class="w-full bg-slate-50 border border-slate-200 rounded-xl h-11 px-3 text-xs text-slate-800 font-semibold focus:border-blue-500">
-                <option value="" disabled selected>เลือกประเภท</option>
-                <option value="Plan">PLAN</option>
-                <option value="Repair">REPAIR</option>
+          <!-- Basic Input Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Audit Type *</label>
+              <select id="auditType" required class="w-full bg-slate-50 border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl p-2.5 text-xs sm:text-sm text-slate-800 font-medium outline-none transition">
+                <option value="PLAN">PLAN</option>
+                <option value="REPAIR">REPAIR</option>
               </select>
             </div>
 
-            <div class="space-y-1.5">
-              <label class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Finish Date *</label>
-              <input type="date" id="finishDate" required class="w-full bg-slate-50 border border-slate-200 rounded-xl h-11 px-3 text-xs text-slate-800 font-semibold focus:border-blue-500">
-            </div>
-
-            <div class="space-y-1.5">
-              <label class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Technician Finish Time *</label>
-              <input type="hidden" id="finishTime" required>
-              <div id="finishTimeBox" class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl h-11 px-2 transition">
-                <select id="finishHour" required class="flex-1 bg-transparent text-xs font-mono font-bold text-slate-900 text-center cursor-pointer"></select>
-                <span class="font-bold text-slate-500">:</span>
-                <select id="finishMinute" required class="flex-1 bg-transparent text-xs font-mono font-bold text-slate-900 text-center cursor-pointer"></select>
+            <div>
+              <label for="techId" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Technician (ID) *</label>
+              <div class="relative flex items-center">
+                <input type="text" id="techId" required placeholder="เช่น 1356 หรือ V11804" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl p-2.5 pr-12 text-xs sm:text-sm text-slate-800 font-mono tracking-wider outline-none transition placeholder:text-slate-400">
+                <button type="button" id="btnPrefixV" title="กดเติมตัว V นำหน้า" class="absolute right-1.5 bg-blue-50 hover:bg-blue-100 active:scale-95 text-blue-700 border border-blue-200 font-bold text-[11px] px-2 py-1 rounded-lg transition">+V</button>
               </div>
             </div>
+          </div>
 
-            <div class="space-y-1.5 col-span-2 sm:col-span-1">
-              <label class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Auditor ID *</label>
-              <input 
-                type="text" 
-                id="auditorId" 
-                placeholder="เช่น 1294" 
-                required
-                class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl h-11 px-3 text-xs text-center font-mono font-bold text-slate-900 placeholder-slate-400 uppercase"
-              >
+          <!-- Part & Lot Details (Editable + Clear Buttons) -->
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-4 h-4 text-blue-600"></i>
+                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Part &amp; Lot Details</span>
+              </div>
+              <span class="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                <i data-lucide="pencil" class="w-2.5 h-2.5"></i> พิมพ์ / แก้ไขเองได้
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="partNo" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Part Number</label>
+                <div class="relative flex items-center">
+                  <input type="text" id="partNo" placeholder="สแกนหรือพิมพ์ เช่น 3703-K350-0000" class="w-full bg-white border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl p-2.5 pr-9 text-xs sm:text-sm font-mono text-blue-900 font-semibold outline-none transition placeholder:text-slate-400">
+                  <button type="button" id="btnClearPart" title="ล้าง Part No." class="hidden absolute right-2 text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label for="lotNo" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Lot No.</label>
+                <div class="relative flex items-center">
+                  <input type="text" id="lotNo" placeholder="สแกนหรือพิมพ์ เช่น K10-2605-014" class="w-full bg-white border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl p-2.5 pr-9 text-xs sm:text-sm font-mono text-blue-900 font-semibold outline-none transition placeholder:text-slate-400">
+                  <button type="button" id="btnClearLot" title="ล้าง Lot No." class="hidden absolute right-2 text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      <!-- ========================================== -->
-      <!-- SECTION 2: รายการตรวจสอบ (Operational Checklist) -->
-      <!-- ========================================== -->
-      <section class="space-y-3">
-        <div class="flex items-center justify-between pt-4 border-t border-slate-200">
-          <div class="flex items-center gap-3">
-            <span class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-black text-white shadow-md">2</span>
-            <h2 class="text-lg font-black text-slate-900 tracking-tight">รายการตรวจสอบ</h2>
+          <!-- Time & Auditor ID -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Technician Finish Time *</label>
+              <input type="time" id="finishTime" required class="w-full bg-slate-50 border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl p-2.5 text-xs sm:text-sm text-slate-800 font-mono outline-none transition">
+            </div>
+
+            <div>
+              <label for="auditorId" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Auditor ID (รหัสผู้ตรวจ) *</label>
+              <input type="text" id="auditorId" required placeholder="เช่น 1294 หรือ D020" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl p-2.5 text-xs sm:text-sm text-slate-800 font-mono tracking-wider outline-none transition placeholder:text-slate-400">
+            </div>
           </div>
-          <button 
-            type="button" 
-            id="btnSelectAllStd" 
-            class="text-xs text-blue-600 hover:text-blue-700 font-bold flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-3.5 py-1.5 rounded-full transition active:scale-95 shadow-sm"
-          >
-            <i data-lucide="check-check" class="w-3.5 h-3.5"></i> เลือกค่าปกติทั้งหมด
+
+        </div>
+      </div>
+
+      <!-- ── SECTION 2: รายการตรวจสอบ (Operational Checklist) ── -->
+      <div id="section-2" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-black text-white shadow-sm">2</span>
+            <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">รายการตรวจสอบ (ข้อกำหนด 1 ถึง 9)</h2>
+          </div>
+          <button type="button" id="btnCheckAllStd" class="text-xs text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 active:scale-95 transition">
+            <i data-lucide="check-check" class="w-4 h-4"></i>
+            <span>เลือกค่าปกติทั้งหมด</span>
           </button>
         </div>
 
-        <div class="space-y-4">
-          <!-- Question 1: Matrix -->
-          <div class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
-            <div class="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-200">
-              <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">
-                1.ตรวจสอบอุปกรณ์รับงานจะต้องไม่มีชิ้นงานตกหล่นหรือติดค้างอยู่ *
-              </h3>
+        <div class="space-y-3 text-xs sm:text-sm">
+          <!-- ข้อ 1 (1.1 - 1.6) Matrix Card -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+            <div class="border-b border-slate-100 pb-2.5">
+              <span class="font-bold text-sm sm:text-base text-slate-900 block">1. ตรวจสอบอุปกรณ์รับงานจะต้องไม่มีชิ้นงานตกหล่นหรือติดค้างอยู่</span>
+              <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">วิธีการตรวจสอบด้วยสายตา (กรณีเครื่องจักรไม่มีอุปกรณ์ให้เลือก -)</p>
             </div>
 
-            <div class="p-3 sm:p-6 pt-3 sm:pt-5 space-y-2.5">
+            <div class="space-y-3">
               <!-- 1.1 -->
-              <div id="row_c1_1" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 transition-all">
-                <div class="flex items-center justify-between sm:justify-start gap-2">
-                  <span class="text-sm text-slate-700 font-medium">1.1 ท่อรับงาน *</span>
-                  <span id="warn_c1_1" class="hidden text-[11px] font-bold text-rose-600 animate-pulse">⚠ ยังไม่ตอบ</span>
+              <div class="check-card p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 transition" data-card="c1_1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">1.1 ท่อรับงาน (ใช้เหล็กแหย่ท่อให้ทะลุ)</span>
+                  <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
                 </div>
-                <div class="flex gap-2 w-full sm:w-auto">
-                  <button type="button" data-name="c1_1" data-val="ไม่มี" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">ไม่มี</button>
-                  <button type="button" data-name="c1_1" data-val="-" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">-</button>
+                <input type="hidden" id="c1_1" value="">
+                <div class="seg-group grid grid-cols-2 gap-2.5" data-target="c1_1">
+                  <button type="button" data-val="ไม่มี" data-tone="ok" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">ไม่มี</button>
+                  <button type="button" data-val="-" data-tone="na" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">-</button>
                 </div>
               </div>
 
               <!-- 1.2 -->
-              <div id="row_c1_2" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 transition-all">
-                <div class="flex items-center justify-between sm:justify-start gap-2">
-                  <span class="text-sm text-slate-700 font-medium">1.2 ตะกร้ารับงาน *</span>
-                  <span id="warn_c1_2" class="hidden text-[11px] font-bold text-rose-600 animate-pulse">⚠ ยังไม่ตอบ</span>
+              <div class="check-card p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 transition" data-card="c1_2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">1.2 ตะกร้ารับงาน</span>
+                  <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
                 </div>
-                <div class="flex gap-2 w-full sm:w-auto">
-                  <button type="button" data-name="c1_2" data-val="ไม่มี" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">ไม่มี</button>
-                  <button type="button" data-name="c1_2" data-val="-" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">-</button>
+                <input type="hidden" id="c1_2" value="">
+                <div class="seg-group grid grid-cols-2 gap-2.5" data-target="c1_2">
+                  <button type="button" data-val="ไม่มี" data-tone="ok" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">ไม่มี</button>
+                  <button type="button" data-val="-" data-tone="na" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">-</button>
                 </div>
               </div>
 
               <!-- 1.3 -->
-              <div id="row_c1_3" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 transition-all">
-                <div class="flex items-center justify-between sm:justify-start gap-2">
-                  <span class="text-sm text-slate-700 font-medium">1.3 Separetor *</span>
-                  <span id="warn_c1_3" class="hidden text-[11px] font-bold text-rose-600 animate-pulse">⚠ ยังไม่ตอบ</span>
+              <div class="check-card p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 transition" data-card="c1_3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">1.3 Separetor</span>
+                  <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
                 </div>
-                <div class="flex gap-2 w-full sm:w-auto">
-                  <button type="button" data-name="c1_3" data-val="ไม่มี" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">ไม่มี</button>
-                  <button type="button" data-name="c1_3" data-val="-" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">-</button>
+                <input type="hidden" id="c1_3" value="">
+                <div class="seg-group grid grid-cols-2 gap-2.5" data-target="c1_3">
+                  <button type="button" data-val="ไม่มี" data-tone="ok" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">ไม่มี</button>
+                  <button type="button" data-val="-" data-tone="na" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">-</button>
                 </div>
               </div>
 
               <!-- 1.4 -->
-              <div id="row_c1_4" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 transition-all">
-                <div class="flex items-center justify-between sm:justify-start gap-2">
-                  <span class="text-sm text-slate-700 font-medium">1.4 Conveyer *</span>
-                  <span id="warn_c1_4" class="hidden text-[11px] font-bold text-rose-600 animate-pulse">⚠ ยังไม่ตอบ</span>
+              <div class="check-card p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 transition" data-card="c1_4">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">1.4 Conveyer</span>
+                  <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
                 </div>
-                <div class="flex gap-2 w-full sm:w-auto">
-                  <button type="button" data-name="c1_4" data-val="ไม่มี" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">ไม่มี</button>
-                  <button type="button" data-name="c1_4" data-val="-" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">-</button>
+                <input type="hidden" id="c1_4" value="">
+                <div class="seg-group grid grid-cols-2 gap-2.5" data-target="c1_4">
+                  <button type="button" data-val="ไม่มี" data-tone="ok" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">ไม่มี</button>
+                  <button type="button" data-val="-" data-tone="na" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">-</button>
                 </div>
               </div>
 
               <!-- 1.5 -->
-              <div id="row_c1_5" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 transition-all">
-                <div class="flex items-center justify-between sm:justify-start gap-2">
-                  <span class="text-sm text-slate-700 font-medium">1.5 Rotary Table *</span>
-                  <span id="warn_c1_5" class="hidden text-[11px] font-bold text-rose-600 animate-pulse">⚠ ยังไม่ตอบ</span>
+              <div class="check-card p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 transition" data-card="c1_5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">1.5 Rotary Table</span>
+                  <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
                 </div>
-                <div class="flex gap-2 w-full sm:w-auto">
-                  <button type="button" data-name="c1_5" data-val="ไม่มี" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">ไม่มี</button>
-                  <button type="button" data-name="c1_5" data-val="-" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">-</button>
+                <input type="hidden" id="c1_5" value="">
+                <div class="seg-group grid grid-cols-2 gap-2.5" data-target="c1_5">
+                  <button type="button" data-val="ไม่มี" data-tone="ok" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">ไม่มี</button>
+                  <button type="button" data-val="-" data-tone="na" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">-</button>
                 </div>
               </div>
 
               <!-- 1.6 -->
-              <div id="row_c1_6" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 transition-all">
-                <div class="flex items-center justify-between sm:justify-start gap-2">
-                  <span class="text-sm text-slate-700 font-medium">1.6 Back Chuck *</span>
-                  <span id="warn_c1_6" class="hidden text-[11px] font-bold text-rose-600 animate-pulse">⚠ ยังไม่ตอบ</span>
+              <div class="check-card p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 transition" data-card="c1_6">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">1.6 Back Chuck</span>
+                  <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
                 </div>
-                <div class="flex gap-2 w-full sm:w-auto">
-                  <button type="button" data-name="c1_6" data-val="ไม่มี" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">ไม่มี</button>
-                  <button type="button" data-name="c1_6" data-val="-" class="btn-check flex-1 sm:flex-none py-2.5 px-6 rounded-lg text-xs font-bold border transition sm:min-w-[80px]">-</button>
+                <input type="hidden" id="c1_6" value="">
+                <div class="seg-group grid grid-cols-2 gap-2.5" data-target="c1_6">
+                  <button type="button" data-val="ไม่มี" data-tone="ok" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">ไม่มี</button>
+                  <button type="button" data-val="-" data-tone="na" class="seg-btn h-11 sm:h-12 rounded-xl text-sm font-bold border-2 transition flex items-center justify-center">-</button>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Questions 2 to 9 -->
-          <!-- 2 -->
-          <div id="row_c2" class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm transition-all">
-            <div class="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">2.เช็คตำแหน่งของสายน้ำมัน Cutting oil ต้องฉีดโดนชิ้นงานเท่านั้น *</h3>
-              <span id="warn_c2" class="hidden text-xs font-bold text-rose-600 shrink-0 animate-pulse">⚠ ยังไม่ตอบ</span>
-            </div>
-            <div class="p-3 sm:p-6 pt-3 sm:pt-5">
-              <div class="flex gap-2">
-                <button type="button" data-name="c2" data-val="ตรง" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ตรง</button>
-                <button type="button" data-name="c2" data-val="ไม่ตรง" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ไม่ตรง</button>
-              </div>
-            </div>
-          </div>
+          <!-- ข้อ 2 ถึง 9 Individual Cards -->
+          <div class="space-y-3">
 
-          <!-- 3 -->
-          <div id="row_c3" class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm transition-all">
-            <div class="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">3.มีการลง Information ในเอกสาร PCT เกี่ยวกับรายละเอียดการแก้ไขหรือไม่ *</h3>
-              <span id="warn_c3" class="hidden text-xs font-bold text-rose-600 shrink-0 animate-pulse">⚠ ยังไม่ตอบ</span>
-            </div>
-            <div class="p-3 sm:p-6 pt-3 sm:pt-5">
-              <div class="flex gap-2">
-                <button type="button" data-name="c3" data-val="มี" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">มี</button>
-                <button type="button" data-name="c3" data-val="ไม่มี" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ไม่มี</button>
+            <!-- ข้อ 2 -->
+            <div class="check-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5" data-card="c2">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-sm text-slate-800 leading-snug">2. เช็คตำแหน่งของสายน้ำมัน Cutting oil ต้องฉีดโดนชิ้นงานเท่านั้น</p>
+                <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
+              </div>
+              <input type="hidden" id="c2" value="">
+              <div class="seg-group grid grid-cols-2 gap-2" data-target="c2">
+                <button type="button" data-val="ตรง" data-tone="ok" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ตรง</button>
+                <button type="button" data-val="ไม่ตรง" data-tone="ng" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ไม่ตรง</button>
               </div>
             </div>
-          </div>
 
-          <!-- 4 -->
-          <div id="row_c4" class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm transition-all">
-            <div class="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">4.ตรวจสอบความถูกต้องในการลง Spec ในใบ Inspection Standard Sheet *</h3>
-              <span id="warn_c4" class="hidden text-xs font-bold text-rose-600 shrink-0 animate-pulse">⚠ ยังไม่ตอบ</span>
-            </div>
-            <div class="p-3 sm:p-6 pt-3 sm:pt-5">
-              <div class="flex gap-2">
-                <button type="button" data-name="c4" data-val="ถูกต้อง" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ถูกต้อง</button>
-                <button type="button" data-name="c4" data-val="ไม่ถูกต้อง" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ไม่ถูกต้อง</button>
+            <!-- ข้อ 3 -->
+            <div class="check-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5" data-card="c3">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-sm text-slate-800 leading-snug">3. มีการลง Information ในเอกสาร Lot Control เกี่ยวกับรายละเอียดการแก้ไขหรือไม่</p>
+                <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
+              </div>
+              <input type="hidden" id="c3" value="">
+              <div class="seg-group grid grid-cols-2 gap-2" data-target="c3">
+                <button type="button" data-val="มี" data-tone="ok" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">มี</button>
+                <button type="button" data-val="ไม่มี" data-tone="ng" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ไม่มี</button>
               </div>
             </div>
-          </div>
 
-          <!-- 5 -->
-          <div id="row_c5" class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm transition-all">
-            <div class="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">5.มีการแยก Lot No. ของงานระหว่างการแก้ไข ก่อนการแก้ไข และหลังการแก้ไข *</h3>
-              <span id="warn_c5" class="hidden text-xs font-bold text-rose-600 shrink-0 animate-pulse">⚠ ยังไม่ตอบ</span>
-            </div>
-            <div class="p-3 sm:p-6 pt-3 sm:pt-5">
-              <div class="flex gap-2">
-                <button type="button" data-name="c5" data-val="แยก" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">แยก</button>
-                <button type="button" data-name="c5" data-val="ไม่แยก" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ไม่แยก</button>
+            <!-- ข้อ 4 -->
+            <div class="check-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5" data-card="c4">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-sm text-slate-800 leading-snug">4. ตรวจสอบความถูกต้องในการลง Spec ในใบ Inspection Standard Sheet</p>
+                <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
+              </div>
+              <input type="hidden" id="c4" value="">
+              <div class="seg-group grid grid-cols-2 gap-2" data-target="c4">
+                <button type="button" data-val="ถูกต้อง" data-tone="ok" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ถูกต้อง</button>
+                <button type="button" data-val="ไม่ถูกต้อง" data-tone="ng" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ไม่ถูกต้อง</button>
               </div>
             </div>
-          </div>
 
-          <!-- 6 -->
-          <div id="row_c6" class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm transition-all">
-            <div class="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">6.หมายเลข Tool No.และ Counter ของ Tool Lifeใน M/C ตรงกับ Tool Layout ก่อนเปิดเครื่องจักร *</h3>
-              <span id="warn_c6" class="hidden text-xs font-bold text-rose-600 shrink-0 animate-pulse">⚠ ยังไม่ตอบ</span>
-            </div>
-            <div class="p-3 sm:p-6 pt-3 sm:pt-5">
-              <div class="flex gap-2">
-                <button type="button" data-name="c6" data-val="ตรง" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ตรง</button>
-                <button type="button" data-name="c6" data-val="ไม่ตรง" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ไม่ตรง</button>
+            <!-- ข้อ 5 -->
+            <div class="check-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5" data-card="c5">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-sm text-slate-800 leading-snug">5. มีการแยก Lot No. ของงานระหว่างการแก้ไข ก่อนการแก้ไข และหลังการแก้ไข</p>
+                <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
+              </div>
+              <input type="hidden" id="c5" value="">
+              <div class="seg-group grid grid-cols-2 gap-2" data-target="c5">
+                <button type="button" data-val="แยก" data-tone="ok" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">แยก</button>
+                <button type="button" data-val="ไม่แยก" data-tone="ng" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ไม่แยก</button>
               </div>
             </div>
-          </div>
 
-          <!-- 7 -->
-          <div id="row_c7" class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm transition-all">
-            <div class="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">7.เช็คแรงดัน Bar ตามป้ายที่กำหนด(ลงค่าที่เช็ค) *</h3>
-              <span id="warn_c7" class="hidden text-xs font-bold text-rose-600 shrink-0 animate-pulse">⚠ ยังไม่ตอบ</span>
-            </div>
-            <div class="p-3 sm:p-6 pt-3 sm:pt-5 space-y-3">
-              <div class="flex gap-2">
-                <button type="button" data-name="c7" data-val="ตรง" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ตรง</button>
-                <button type="button" data-name="c7" data-val="Other" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">Other</button>
+            <!-- ข้อ 6 -->
+            <div class="check-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5" data-card="c6">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-sm text-slate-800 leading-snug">6. หมายเลข Tool No.และ Counter ของ Tool Lifeใน M/C ตรงกับ Tool Layout ก่อนเปิดเครื่องจักร</p>
+                <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
               </div>
-              <div id="c7OtherBox" class="hidden">
-                <input 
-                  type="text" 
-                  id="c7OtherInput" 
-                  placeholder="กรุณาระบุค่าที่เช็ค / รายละเอียด *" 
-                  class="w-full bg-slate-50 border border-slate-300 focus:border-blue-500 focus:bg-white rounded-xl h-12 px-4 text-sm font-medium text-blue-700"
-                >
+              <input type="hidden" id="c6" value="">
+              <div class="seg-group grid grid-cols-2 gap-2" data-target="c6">
+                <button type="button" data-val="ตรง" data-tone="ok" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ตรง</button>
+                <button type="button" data-val="ไม่ตรง" data-tone="ng" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ไม่ตรง</button>
               </div>
             </div>
-          </div>
 
-          <!-- 8 -->
-          <div id="row_c8" class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm transition-all">
-            <div class="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">8.การรับงานได้ที่ 100% (เปิดงาน 3 ตัวแล้วตรวจสอบว่างานออกมาครบหรือไม่) *</h3>
-              <span id="warn_c8" class="hidden text-xs font-bold text-rose-600 shrink-0 animate-pulse">⚠ ยังไม่ตอบ</span>
-            </div>
-            <div class="p-3 sm:p-6 pt-3 sm:pt-5">
-              <div class="flex gap-2">
-                <button type="button" data-name="c8" data-val="ครบ" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ครบ</button>
-                <button type="button" data-name="c8" data-val="ไม่ครบ" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">ไม่ครบ</button>
+            <!-- ข้อ 7 (ตรง | Other) -->
+            <div class="check-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5" data-card="c7">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-sm text-slate-800 leading-snug">7. เช็คแรงดัน Bar ตามป้ายที่กำหนด(ลงค่าที่เช็ค)</p>
+                <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
+              </div>
+              <input type="hidden" id="c7" value="">
+              <div class="seg-group grid grid-cols-2 gap-2" data-target="c7">
+                <button type="button" data-val="ตรง" data-tone="ok" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ตรง</button>
+                <button type="button" data-val="OTHER" data-tone="other" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">Other</button>
+              </div>
+              <div id="c7OtherWrap" class="hidden pt-1">
+                <input type="text" id="c7OtherInput" placeholder="ลงค่าแรงดัน Bar ที่เช็ค (เช่น 2.5 Bar หรือ ไม่ตรง) *" class="w-full bg-slate-50 border border-blue-400 focus:ring-2 focus:ring-blue-100 rounded-xl p-2.5 text-xs sm:text-sm text-slate-800 outline-none">
               </div>
             </div>
-          </div>
 
-          <!-- 9 -->
-          <div id="row_c9" class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm transition-all">
-            <div class="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">9.ตรวจสอบ ปุ่มกด Block skip ต้องมี Cover ปิด (เฉพาะ M/C Type SB-16D-E, SB-20E, SB-23E, SB-32J) *</h3>
-              <span id="warn_c9" class="hidden text-xs font-bold text-rose-600 shrink-0 animate-pulse">⚠ ยังไม่ตอบ</span>
-            </div>
-            <div class="p-3 sm:p-6 pt-3 sm:pt-5 space-y-3">
-              <div class="flex gap-2">
-                <button type="button" data-name="c9" data-val="มี" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">มี</button>
-                <button type="button" data-name="c9" data-val="-" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">-</button>
-                <button type="button" data-name="c9" data-val="Other" class="btn-check flex-1 py-3 px-4 rounded-xl text-sm font-black border">Other</button>
+            <!-- ข้อ 8 -->
+            <div class="check-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5" data-card="c8">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-sm text-slate-800 leading-snug">8. การรับงานได้ที่ 100% (เปิดงาน 3 ตัวแล้วตรวจสอบว่างานออกมาครบหรือไม่)</p>
+                <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
               </div>
-              <div id="c9OtherBox" class="hidden">
-                <input 
-                  type="text" 
-                  id="c9OtherInput" 
-                  placeholder="กรุณาระบุรายละเอียด *" 
-                  class="w-full bg-slate-50 border border-slate-300 focus:border-blue-500 focus:bg-white rounded-xl h-12 px-4 text-sm font-medium text-blue-700"
-                >
+              <input type="hidden" id="c8" value="">
+              <div class="seg-group grid grid-cols-2 gap-2" data-target="c8">
+                <button type="button" data-val="ครบ" data-tone="ok" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ครบ</button>
+                <button type="button" data-val="ไม่ครบ" data-tone="ng" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">ไม่ครบ</button>
               </div>
             </div>
+
+            <!-- ข้อ 9 (มี | - | Other พร้อมช่องกรอกข้อมูลเพิ่ม) -->
+            <div class="check-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5" data-card="c9">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-sm text-slate-800 leading-snug">9. ตรวจสอบ ปุ่มกด Block skip ต้องมี Cover ปิด (เฉพาะ M/C Type SB-16D-E, SB-20E, SB-23E, SB-32J)</p>
+                <span class="unanswered-badge shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">⚠ ยังไม่ตอบ</span>
+              </div>
+              <input type="hidden" id="c9" value="">
+              <div class="seg-group grid grid-cols-3 gap-2" data-target="c9">
+                <button type="button" data-val="มี" data-tone="ok" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">มี</button>
+                <button type="button" data-val="-" data-tone="na" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">-</button>
+                <button type="button" data-val="OTHER" data-tone="other" class="seg-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition">Other</button>
+              </div>
+              <div id="c9OtherWrap" class="hidden pt-1">
+                <input type="text" id="c9OtherInput" placeholder="ระบุรายละเอียดเพิ่มเติม ข้อ 9 (Block skip Cover) *" class="w-full bg-slate-50 border border-blue-400 focus:ring-2 focus:ring-blue-100 rounded-xl p-2.5 text-xs sm:text-sm text-slate-800 outline-none">
+              </div>
+            </div>
+
           </div>
         </div>
-      </section>
+      </div>
 
-      <!-- ========================================== -->
-      <!-- SECTION 3: ตรวจนับจำนวนชิ้นงาน (Counter Synchronization) -->
-      <!-- ========================================== -->
-      <section class="space-y-4">
-        <div class="flex items-center gap-3 pt-4 border-t border-slate-200">
-          <span class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-black text-white shadow-md">3</span>
-          <h2 class="text-lg font-black text-slate-900 tracking-tight">ตรวจนับจำนวนชิ้นงาน</h2>
+      <!-- ── SECTION 3: ตรวจนับจำนวนชิ้นงาน (Counter Synchronization) ── -->
+      <div id="section-3" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-black text-white shadow-sm">3</span>
+            <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">ตรวจนับจำนวนชิ้นงาน (ข้อ 10)</h2>
+          </div>
+          <span class="text-[11px] font-mono text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full font-bold">Auto Calculate</span>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-6 shadow-sm">
-          
-          <!-- 10.1 & 10.2 Cards (Must click to confirm) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <button 
-              type="button" 
-              id="btnChk10_1"
-              class="flex items-center gap-4 p-4 rounded-2xl border transition-all text-left bg-slate-50 border-slate-200"
-            >
-              <div id="boxChk10_1" class="w-6 h-6 rounded-lg border border-slate-300 bg-white text-transparent flex items-center justify-center font-bold text-xs shrink-0">
-              </div>
-              <div class="flex-1">
-                <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">10.1 เคลียร์ค่าจำนวนยอดงานที่บรรทัด "Count" ให้เป็น 0 *</p>
-                <span id="warn_c10_1" class="hidden text-[11px] font-bold text-rose-600 animate-pulse">⚠ กรุณากดยืนยันข้อ 10.1</span>
-              </div>
-            </button>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
 
-            <button 
-              type="button" 
-              id="btnChk10_2"
-              class="flex items-center gap-4 p-4 rounded-2xl border transition-all text-left bg-slate-50 border-slate-200"
-            >
-              <div id="boxChk10_2" class="w-6 h-6 rounded-lg border border-slate-300 bg-white text-transparent flex items-center justify-center font-bold text-xs shrink-0">
+          <!-- 10.1 & 10.2 Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- 10.1 -->
+            <div id="card10_1" class="cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border transition-all duration-200 bg-emerald-50 border-emerald-200">
+              <input type="checkbox" id="c10_1" checked class="hidden">
+              <div id="boxCheck10_1" class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold transition">
+                <i data-lucide="check" class="w-4 h-4"></i>
               </div>
-              <div class="flex-1">
-                <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">10.2 ใส่ค่า Target จำนวนชิ้นงาน Setting ที่บรรทัด "Preset" = 10 ชิ้น *</p>
-                <span id="warn_c10_2" class="hidden text-[11px] font-bold text-rose-600 animate-pulse">⚠ กรุณากดยืนยันข้อ 10.2</span>
+              <div>
+                <p class="text-xs sm:text-sm font-bold uppercase tracking-tight text-slate-900">10.1 Clear Count = 0</p>
+                <p class="text-[11px] text-slate-500">เคลียร์ค่าจำนวนยอดงานที่บรรทัด "Count" ให้เป็น 0</p>
               </div>
-            </button>
+            </div>
+
+            <!-- 10.2 -->
+            <div id="card10_2" class="cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border transition-all duration-200 bg-emerald-50 border-emerald-200">
+              <input type="checkbox" id="c10_2" checked class="hidden">
+              <div id="boxCheck10_2" class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold transition">
+                <i data-lucide="check" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-bold uppercase tracking-tight text-slate-900">10.2 Preset = 10</p>
+                <p class="text-[11px] text-slate-500">ใส่ค่า Target จำนวนชิ้นงาน Setting "Preset" = 10 ชิ้น</p>
+              </div>
+            </div>
           </div>
 
-          <!-- Basket Count Verification Card (Dropdowns) -->
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-3xl p-4 sm:p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-              <span class="text-xs font-black text-slate-600 uppercase tracking-widest">Basket Count Verification</span>
+          <!-- Basket & Board Verification Card -->
+          <div class="p-3.5 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">Basket Count Verification</h3>
+                <p class="text-[10px] text-slate-500">ทวนสอบจำนวนชิ้นงานจริงแยกตามจุด</p>
+              </div>
+              <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full text-[10px] font-bold border border-blue-200">MANUAL TALLY</span>
             </div>
 
             <!-- Table Header -->
-            <div class="grid grid-cols-3 gap-2 text-[10px] font-black text-slate-500 uppercase tracking-wider text-center">
+            <div class="grid grid-cols-3 gap-2 text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider text-center">
               <div class="text-left">SOURCE</div>
-              <div>งานผ่า</div>
-              <div>งานเต็ม</div>
+              <div>SPLIT (งานผ่า)</div>
+              <div>FULL (งานเต็ม)</div>
             </div>
 
-            <!-- Row 1: 10.3 ในตะกร้างาน Setting (Dropdown 0 - 50 ชิ้น) -->
-            <div class="grid grid-cols-3 gap-2 sm:gap-4 items-center">
-              <div class="text-xs font-bold text-slate-800">
-                10.3 ในตะกร้างาน Setting
+            <!-- 10.3 ในตะกร้า -->
+            <div class="grid grid-cols-3 gap-2 items-center p-2 rounded-xl bg-white border border-slate-200">
+              <div class="font-bold text-xs sm:text-sm text-slate-800 leading-tight">
+                ตะกร้าแดง<br>
+                <span class="text-[10px] font-normal text-slate-400">( Red Basket )</span>
               </div>
               <div>
-                <select 
-                  id="basketCut" 
-                  class="tally-select w-full bg-white border border-slate-300 focus:border-blue-500 rounded-xl h-11 px-2 text-center font-mono text-sm font-bold text-slate-900 shadow-sm"
-                ></select>
+                <select id="basketCut" class="count-input qty-select w-full bg-slate-50 border border-slate-300 focus:border-blue-500 rounded-lg p-2 text-xs sm:text-sm font-bold text-center text-slate-800 outline-none">
+                  <option value="0">0</option>
+                </select>
               </div>
               <div>
-                <select 
-                  id="basketFull" 
-                  class="tally-select w-full bg-white border border-slate-300 focus:border-blue-500 rounded-xl h-11 px-2 text-center font-mono text-sm font-bold text-slate-900 shadow-sm"
-                ></select>
-              </div>
-            </div>
-
-            <!-- Row 2: 10.4 หน้าบอร์ดช่าง (Dropdown 0 - 10 ชิ้น) -->
-            <div class="grid grid-cols-3 gap-2 sm:gap-4 items-center">
-              <div class="text-xs font-bold text-slate-800">
-                10.4 หน้าบอร์ดช่าง
-              </div>
-              <div>
-                <select 
-                  id="boardCut" 
-                  class="tally-select w-full bg-white border border-slate-300 focus:border-blue-500 rounded-xl h-11 px-2 text-center font-mono text-sm font-bold text-slate-900 shadow-sm"
-                ></select>
-              </div>
-              <div>
-                <select 
-                  id="boardFull" 
-                  class="tally-select w-full bg-white border border-slate-300 focus:border-blue-500 rounded-xl h-11 px-2 text-center font-mono text-sm font-bold text-slate-900 shadow-sm"
-                ></select>
+                <select id="basketFull" class="count-input qty-select w-full bg-slate-50 border border-slate-300 focus:border-blue-500 rounded-lg p-2 text-xs sm:text-sm font-bold text-center text-slate-800 outline-none">
+                  <option value="0">0</option>
+                </select>
               </div>
             </div>
 
-            <!-- Total (A) Display -->
-            <div class="flex justify-between items-center border-t border-slate-200 pt-4 mt-2">
-              <div>
-                <span class="text-xs text-slate-600 uppercase font-black tracking-wider block">รวมจำนวนชิ้นงานที่นับได้ (A)</span>
-                <span class="text-[10px] text-slate-400 italic">รวมตะกร้าแดง + หน้าบอร์ด ทั้งผ่าและเต็ม</span>
+            <!-- 10.4 หน้าบอร์ด -->
+            <div class="grid grid-cols-3 gap-2 items-center p-2 rounded-xl bg-white border border-slate-200">
+              <div class="font-bold text-xs sm:text-sm text-slate-800 leading-tight">
+                หน้าบอร์ด<br>
+                <span class="text-[10px] font-normal text-slate-400">( Tech Board )</span>
               </div>
-              <span id="totalADisplay" class="text-3xl sm:text-4xl font-black text-blue-600">0</span>
+              <div>
+                <select id="boardCut" class="count-input qty-select w-full bg-slate-50 border border-slate-300 focus:border-blue-500 rounded-lg p-2 text-xs sm:text-sm font-bold text-center text-slate-800 outline-none">
+                  <option value="0">0</option>
+                </select>
+              </div>
+              <div>
+                <select id="boardFull" class="count-input qty-select w-full bg-slate-50 border border-slate-300 focus:border-blue-500 rounded-lg p-2 text-xs sm:text-sm font-bold text-center text-slate-800 outline-none">
+                  <option value="0">0</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Total A -->
+            <div class="flex justify-between items-center border-t border-slate-200 pt-2.5">
+              <div class="space-y-0.5">
+                <span class="text-[11px] sm:text-xs text-slate-600 uppercase font-bold tracking-wider block">รวมจำนวนชิ้นงานที่นับได้ (A)</span>
+                <p class="text-[10px] text-slate-400">รวมตะกร้าแดง + หน้าบอร์ด ทั้งงานผ่าและงานเต็ม</p>
+              </div>
+              <div class="flex items-baseline gap-1">
+                <span id="totalA" class="text-2xl sm:text-3xl font-black text-blue-600 tabular-nums">0</span>
+                <span class="text-xs text-slate-500 font-bold">Pcs.</span>
+              </div>
             </div>
           </div>
 
-          <!-- Monitor Count (B) Dropdown vs Result Badge -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-            <div class="space-y-2">
-              <label class="text-[11px] text-slate-600 uppercase font-bold tracking-wider block">
-                10.6 จำนวนชิ้นงานที่ Monitor Count (B) *
-              </label>
-              <select 
-                id="monitorB" 
-                class="w-full bg-slate-50 border border-slate-300 focus:border-blue-500 focus:bg-white rounded-2xl h-14 sm:h-16 px-4 text-center text-2xl sm:text-3xl font-black text-slate-900 shadow-sm"
-              ></select>
+          <!-- Monitor Count (B) vs Result -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-stretch">
+            <div class="space-y-1.5">
+              <label for="monitorB" class="block text-[11px] sm:text-xs text-slate-600 uppercase font-bold tracking-wider">10.6 Monitor Count (B) *</label>
+              <select id="monitorB" class="qty-select w-full h-12 sm:h-14 bg-slate-50 border border-slate-300 focus:border-blue-500 rounded-xl p-2 text-xl sm:text-2xl font-black text-center text-blue-700 outline-none">
+                <option value="0">0</option>
+              </select>
             </div>
 
-            <!-- Comparison Result Badge -->
-            <div id="resultBadge" class="rounded-2xl sm:rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-4 sm:p-5 flex flex-col justify-center items-center gap-1 transition-all">
-              <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">ผลเปรียบเทียบ (A vs B)</span>
-              <span id="resultText" class="text-2xl sm:text-3xl font-black text-emerald-700 tracking-tight">เท่ากัน</span>
+            <div id="verifyResultBadge" class="rounded-xl border p-3.5 transition-all duration-300 flex flex-col justify-center items-center gap-0.5 bg-emerald-50 border-emerald-200">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">ผลการทวนสอบ (A vs B)</span>
+              <span id="verifyText" class="text-xl sm:text-2xl font-black uppercase text-emerald-600">เท่ากัน</span>
             </div>
           </div>
 
-          <!-- Box Mismatch Reason (Shown when A != B) -->
-          <div id="mismatchBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-3">
-            <div class="flex items-center gap-2 text-rose-700 text-xs font-black uppercase">
-              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i> สาเหตุที่จำนวนชิ้นงานนับไม่ตรงกัน *
+          <!-- กล่องเตือนกรณีจำนวนไม่เท่ากัน -->
+          <div id="notEqualBox" class="hidden bg-rose-50 border border-rose-200 p-3.5 rounded-xl space-y-2.5 text-xs">
+            <div class="flex items-center gap-1.5 text-rose-700 font-bold">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              <span>กรณีจำนวนชิ้นงานไม่เท่ากัน (Mismatch)</span>
             </div>
-            <textarea 
-              id="reasonMismatch" 
-              placeholder="ระบุสาเหตุที่จำนวนชิ้นงานไม่เท่ากับ Monitor Count..." 
-              class="w-full bg-white border border-rose-300 rounded-xl p-3 text-xs text-slate-800 focus:border-rose-500 min-h-[70px]"
-            ></textarea>
-            <div class="grid grid-cols-2 gap-2">
-              <select id="notEqualDiscard" class="bg-white border border-rose-300 rounded-xl p-2.5 text-xs text-slate-800">
+            <input type="text" id="notEqualReason" placeholder="ระบุสาเหตุของงานไม่เท่า *" class="w-full bg-white border border-rose-300 focus:border-rose-500 rounded-lg p-2.5 text-xs text-slate-800 outline-none">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="notEqualDiscard" class="bg-white border border-rose-300 rounded-lg p-2 text-xs text-slate-700 outline-none">
                 <option value="ทิ้งงานแล้ว">ทิ้งงานแล้ว</option>
                 <option value="ยังไม่ทิ้งงาน">ยังไม่ทิ้งงาน</option>
               </select>
-              <input 
-                type="text" 
-                id="notEqualAuditor" 
-                placeholder="รหัส Auditor *" 
-                class="bg-white border border-rose-300 rounded-xl p-2.5 text-xs text-slate-900 uppercase"
-              >
+              <input type="text" id="notEqualAuditor" placeholder="รหัส Auditor (กรณีไม่เท่า) *" class="bg-white border border-rose-300 rounded-lg p-2 text-xs text-slate-800 outline-none">
             </div>
           </div>
 
-          <!-- Warning Box if Total A > 10 -->
-          <div id="over10Box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
-            <div class="flex items-center gap-2 text-amber-700 text-xs font-black uppercase">
-              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> คำเตือน: จำนวนชิ้นงานเกิน 10 ชิ้น (ต้องแจ้ง Leader ผู้ควบคุม)
+          <!-- กล่องเตือนกรณีชิ้นงานเกิน 10 ชิ้น -->
+          <div id="over10Box" class="hidden bg-amber-50 border border-amber-200 p-3.5 rounded-xl space-y-1 text-xs">
+            <div class="flex items-center gap-1.5 text-amber-800 font-bold">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              <span>คำเตือน: จำนวนชิ้นงาน Setting เกิน 10 ชิ้น</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[11px] font-bold text-amber-800 mb-1">สาเหตุที่ใช้จำนวนชิ้นงาน Setting มากกว่า 10 ชิ้น *</label>
-                <input 
-                  type="text" 
-                  id="reasonOver10" 
-                  placeholder="ระบุสาเหตุที่ใช้ชิ้นงาน Setting เกิน 10 ชิ้น..." 
-                  class="w-full bg-white border border-amber-300 focus:border-amber-500 rounded-xl p-2.5 text-xs text-slate-800"
-                >
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-amber-800 mb-1">รหัสพนักงาน Leader ผู้ควบคุม *</label>
-                <input 
-                  type="text" 
-                  id="leaderId" 
-                  placeholder="ระบุรหัส Leader ผู้ควบคุม (เช่น 1356)" 
-                  class="w-full bg-white border border-amber-300 focus:border-amber-500 rounded-xl p-2.5 text-xs font-mono font-bold text-slate-900 uppercase"
-                >
-              </div>
-            </div>
+            <p class="text-amber-700 text-[11px]">จะต้องแจ้ง Leader Technician เข้ามาช่วยวิเคราะห์และดำเนินการแก้ไขทันที</p>
           </div>
 
         </div>
-      </section>
+      </div>
 
-      <!-- ========================================== -->
-      <!-- SECTION 4: ยืนยันและส่งข้อมูล (Final Confirmation) -->
-      <!-- ========================================== -->
-      <section class="space-y-4">
-        <div class="flex items-center gap-3 pt-4 border-t border-slate-200">
-          <span class="w-7 h-7 rounded-lg bg-emerald-600 flex items-center justify-center text-xs font-black text-white shadow-md">4</span>
-          <h2 class="text-lg font-black text-slate-900 tracking-tight">ยืนยันและส่งข้อมูล</h2>
+      <!-- ── SECTION 4: ยืนยันและส่งข้อมูล (Final Confirmation & Summary) ── -->
+      <div id="section-4" class="space-y-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-emerald-600 flex items-center justify-center text-xs font-black text-white shadow-sm">4</span>
+          <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">ยืนยันและส่งข้อมูล</h2>
         </div>
 
-        <!-- Discard Step Clickable Card -->
-        <div 
-          id="discardCard" 
-          class="cursor-pointer group p-6 sm:p-8 text-center rounded-3xl border-2 border-dashed border-slate-300 bg-white hover:border-slate-400 transition-all select-none shadow-sm"
-        >
-          <div id="discardIconCircle" class="w-14 h-14 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3 transition-all duration-300">
-            <i data-lucide="trash-2" class="w-7 h-7"></i>
+        <!-- Big Discard Button Card (Click to toggle) -->
+        <div id="discardCard" class="cursor-pointer group p-5 sm:p-8 text-center rounded-2xl border-2 border-dashed transition-all duration-300 bg-white border-slate-300 hover:border-slate-400 shadow-sm">
+          <div id="discardIconWrap" class="w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-full flex items-center justify-center mb-2.5 transition-all duration-300 bg-slate-100 text-slate-500 group-hover:scale-105">
+            <i id="discardIcon" data-lucide="trash-2" class="w-7 h-7 sm:w-8 sm:h-8"></i>
           </div>
-          <h3 id="discardTitle" class="text-base sm:text-lg font-black text-slate-700 mb-1 transition-colors">
-            ขั้นตอนทิ้งชิ้นงาน
+
+          <h3 id="discardTitle" class="text-base sm:text-lg font-black mb-0.5 tracking-tight text-slate-800 transition-colors">
+            ขั้นตอนทิ้งชิ้นงาน Setting
           </h3>
-          <p id="discardSubtitle" class="text-xs text-slate-500 font-bold uppercase tracking-wider">
-            กดเพื่อยืนยันว่าทิ้งชิ้นงานเสร็จเรียบร้อยแล้ว *
+          <p id="discardDesc" class="text-slate-500 text-xs font-medium uppercase tracking-wider">
+            กดเพื่อยืนยันว่าทิ้งชิ้นงานลงกล่องแดงเรียบร้อยแล้ว
           </p>
+
+          <select id="discardStatus" class="hidden">
+            <option value="ยังไม่ทิ้งงาน">ยังไม่ทิ้งงาน</option>
+            <option value="ทิ้งงานแล้ว">ทิ้งงานแล้ว</option>
+          </select>
         </div>
 
         <!-- Audit Summary Card -->
-        <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
-            <span class="text-xs font-bold text-slate-700">สรุปข้อมูลออดิท (Audit Summary)</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="file-check" class="w-4 h-4 text-blue-600"></i>
+              <h3 class="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">สรุปข้อมูลออดิท (Audit Summary)</h3>
+            </div>
+            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center sm:text-left text-xs">
             <div>
-              <span class="text-slate-500 font-semibold block mb-0.5">เครื่องจักร</span>
-              <p id="summaryMachine" class="text-sm font-black text-slate-900 font-mono">-</p>
+              <span class="text-[11px] font-medium text-slate-400 uppercase">Part No.</span>
+              <p id="summaryPart" class="text-sm font-mono font-bold text-slate-800 truncate mt-0.5">-</p>
             </div>
             <div>
-              <span class="text-slate-500 font-semibold block mb-0.5">Part / Lot No.</span>
-              <p id="summaryPartLot" class="text-sm font-black text-slate-900 font-mono truncate">-</p>
+              <span class="text-[11px] font-medium text-slate-400 uppercase">Lot No.</span>
+              <p id="summaryLot" class="text-sm font-mono font-bold text-slate-800 truncate mt-0.5">-</p>
             </div>
             <div>
-              <span class="text-slate-500 font-semibold block mb-0.5">ช่างรับผิดชอบ</span>
-              <p id="summaryTech" class="text-sm font-black text-slate-900 font-mono">-</p>
+              <span class="text-[11px] font-medium text-slate-400 uppercase">Technician</span>
+              <p id="summaryTech" class="text-sm font-mono font-bold text-slate-800 truncate mt-0.5">-</p>
             </div>
             <div>
-              <span class="text-slate-500 font-semibold block mb-0.5">ผลการนับ</span>
-              <p id="summaryResult" class="text-sm font-black text-emerald-600 uppercase">เท่ากัน</p>
+              <span class="text-[11px] font-medium text-slate-400 uppercase">ผลการนับ</span>
+              <p id="summaryResult" class="text-sm font-bold text-emerald-600 uppercase mt-0.5">เท่ากัน</p>
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Submit Button -->
-        <button 
-          type="submit" 
-          id="btnSubmit" 
-          disabled
-          class="w-full h-14 rounded-2xl font-black text-sm tracking-widest flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer bg-slate-200 text-slate-400 cursor-not-allowed"
-        >
+      <!-- Desktop Submit Button -->
+      <div class="hidden md:flex justify-end pt-3">
+        <button type="submit" id="btnSubmitDesktop" class="h-13 px-8 rounded-xl font-bold text-white text-sm tracking-wider bg-emerald-600 hover:bg-emerald-700 active:scale-95 shadow-md flex items-center justify-center gap-2.5 transition">
+          <span>SUBMIT AUDIT</span>
           <i data-lucide="send" class="w-4 h-4"></i>
-          <span id="btnSubmitText">SUBMIT AUDIT (บันทึกข้อมูลเข้า Google Sheets)</span>
         </button>
-      </section>
+      </div>
+
+      <!-- Mobile Sticky Bottom Submit Button -->
+      <div class="md:hidden fixed bottom-0 left-0 w-full p-3 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 shadow-lg">
+        <button type="submit" id="btnSubmitMobile" class="w-full h-12 py-3 rounded-xl font-bold text-white text-sm tracking-wider bg-emerald-600 hover:bg-emerald-700 active:scale-95 shadow-md flex items-center justify-center gap-2 transition">
+          <span>SUBMIT AUDIT</span>
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </div>
 
     </form>
   </main>
 
-  <!-- ========================================== -->
-  <!-- MODAL: RAPID QR SCANNER (Upgraded HD Engine & Macro Focus) -->
-  <!-- ========================================== -->
-  <div id="scannerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm select-none">
-    <div class="bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-4 sm:p-5 space-y-4 shadow-2xl relative">
-      
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <div class="flex items-center gap-2">
-          <div class="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-            <i data-lucide="scan" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-sm text-slate-900 leading-tight">สแกน Label หน้างาน</h3>
-            <span class="text-[10px] text-blue-600 font-medium">HD Auto-Focus + ROI Engine</span>
-          </div>
-        </div>
-        <button type="button" id="btnCloseScan" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <!-- Live Video Frame -->
-      <div id="liveCameraContainer" class="relative overflow-hidden rounded-2xl border-2 border-blue-500 bg-black aspect-square max-h-72 mx-auto shadow-inner">
-        <video id="liveVideo" class="w-full h-full object-cover" playsinline webkit-playsinline autoplay muted></video>
-        <canvas id="qrCanvas" class="hidden"></canvas>
-        
-        <!-- Viewfinder Reticle with Laser Beam -->
-        <div class="absolute inset-0 flex items-center justify-center pointer-events-none p-6">
-          <div class="relative w-full h-full border-2 border-emerald-400 rounded-2xl shadow-[0_0_15px_rgba(52,211,153,0.3)] flex items-center justify-center">
-            <!-- Corner Accents -->
-            <div class="absolute -top-1 -left-1 w-4 h-4 border-t-4 border-l-4 border-emerald-400 rounded-tl"></div>
-            <div class="absolute -top-1 -right-1 w-4 h-4 border-t-4 border-r-4 border-emerald-400 rounded-tr"></div>
-            <div class="absolute -bottom-1 -left-1 w-4 h-4 border-b-4 border-l-4 border-emerald-400 rounded-bl"></div>
-            <div class="absolute -bottom-1 -right-1 w-4 h-4 border-b-4 border-r-4 border-emerald-400 rounded-br"></div>
-            
-            <!-- Laser Scan Line -->
-            <div class="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_8px_#34d399] scan-laser"></div>
-
-            <span class="text-[10px] bg-black/75 text-emerald-300 font-mono px-2 py-0.5 rounded-full border border-emerald-400/40">
-              เล็ง QR CODE ในกรอบนี้
-            </span>
-          </div>
-        </div>
-
-        <!-- Quick Controls inside camera (Zoom & Torch) -->
-        <div class="absolute bottom-3 left-3 right-3 flex justify-between items-center pointer-events-auto">
-          <!-- Zoom Toggle Button -->
-          <button 
-            type="button" 
-            id="btnToggleZoom" 
-            class="hidden bg-black/60 backdrop-blur-md text-white border border-white/20 text-[11px] font-mono font-bold px-3 py-1.5 rounded-full hover:bg-black/80 active:scale-95 transition flex items-center gap-1"
-          >
-            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
-            <span id="zoomText">1.0x</span>
-          </button>
-
-          <!-- Torch Button -->
-          <button 
-            type="button" 
-            id="btnToggleTorch" 
-            class="hidden bg-black/60 backdrop-blur-md text-white border border-white/20 text-[11px] font-bold px-3 py-1.5 rounded-full hover:bg-black/80 active:scale-95 transition flex items-center gap-1"
-          >
-            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-            <span id="torchText">เปิดไฟ</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Fallback Native Camera UI (Automatically shown on iPhone / WebView when Live WebRTC Camera is blocked) -->
-      <div id="fallbackCameraBox" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center space-y-3">
-        <div class="w-12 h-12 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
-          <i data-lucide="camera" class="w-6 h-6"></i>
-        </div>
-        <div class="space-y-1">
-          <p class="text-xs font-black text-amber-900">เบราว์เซอร์เครื่องนี้ไม่รองรับกล้อง Live โดยตรง</p>
-          <p id="fallbackReasonText" class="text-[11px] text-amber-800 leading-relaxed">
-            พบได้บน iPhone บางเครื่อง (เช่น Chrome บน iOS ที่ปิดสิทธิ์กล้อง หรือเปิดผ่านแอป LINE/Teams) — กดปุ่มด้านล่างเพื่อใช้กล้องหลักของเครื่องถ่ายสแกน QR ได้ทันที
-          </p>
-        </div>
-      </div>
-
-      <!-- Native Camera Photo Scan Button (Works 100% on ALL iPhones & Androids) -->
-      <input type="file" id="qrFileInput" accept="image/*" capture="environment" class="hidden">
-      <button
-        type="button"
-        id="btnNativePhotoScan"
-        class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition"
-      >
-        <i data-lucide="camera" class="w-4 h-4"></i>
-        <span id="nativePhotoScanText">ถ่ายรูปสแกนด้วยกล้องหลัก (รองรับ iPhone 100%)</span>
-      </button>
-
-      <!-- Distance and Sharpness Guide -->
-      <div id="scanGuideBox" class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-center">
-        <p class="text-xs font-bold text-blue-900 leading-snug">
-          💡 คำแนะนำ: รักษาระยะห่าง 15 - 25 ซม.
-        </p>
-        <p class="text-[11px] text-blue-700 mt-0.5">
-          หาก QR มีขนาดเล็ก แนะนำกดปุ่ม <span class="font-bold underline">ซูม 2x</span> หรือกดปุ่มสีเขียว <span class="font-bold underline">ถ่ายรูปสแกนด้วยกล้องหลัก</span>
-        </p>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ========================================== -->
-  <!-- JAVASCRIPT LOGIC & GAS INTEGRATION -->
-  <!-- ========================================== -->
   <script>
-    // 0. Force HTTPS so iOS Safari/Chrome always enables navigator.mediaDevices
+    // Force HTTPS so iPhone Safari/Chrome always enables navigator.mediaDevices
     if (location.protocol === "http:" && !["localhost", "127.0.0.1"].includes(location.hostname)) {
       location.replace("https:" + location.href.substring(location.protocol.length));
     }
 
-    // 1. Initial Setup
     lucide.createIcons();
-    document.getElementById("finishDate").valueAsDate = new Date();
 
-    // Populate 24-Hour Time Selectors (00:00 - 23:59)
-    const hourSel = document.getElementById("finishHour");
-    const minSel = document.getElementById("finishMinute");
-    let hourHtml = `<option value="" disabled selected>ชม.</option>`;
-    for (let h = 0; h < 24; h++) {
-      const hStr = String(h).padStart(2, '0');
-      hourHtml += `<option value="${hStr}">${hStr}</option>`;
-    }
-    hourSel.innerHTML = hourHtml;
+    // Web App URL สำหรับส่งข้อมูลเข้า Google Sheets
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz7o5gWLlzjNaSGTsMlPScpIXgcOUv_k4u8U2KhjmvVuGnHbHNRs8TR34T4p7DD1RQj/exec";
 
-    let minHtml = `<option value="" disabled selected>นาที</option>`;
-    for (let m = 0; m < 60; m++) {
-      const mStr = String(m).padStart(2, '0');
-      minHtml += `<option value="${mStr}">${mStr}</option>`;
-    }
-    minSel.innerHTML = minHtml;
-
-    function syncFinishTime() {
-      if (hourSel.value !== "" && minSel.value !== "") {
-        document.getElementById("finishTime").value = `${hourSel.value}:${minSel.value}`;
-        document.getElementById("finishTimeBox").classList.remove("border-rose-500", "bg-rose-50");
-      } else {
-        document.getElementById("finishTime").value = "";
-      }
-    }
-    hourSel.addEventListener("change", syncFinishTime);
-    minSel.addEventListener("change", syncFinishTime);
-
-    // Populate Dropdown Options
-    function populateSelect(id, maxVal, placeholderText) {
-      const sel = document.getElementById(id);
-      let html = "";
-      if (placeholderText) {
-        html += `<option value="" disabled selected>${placeholderText}</option>`;
-      }
-      for (let i = 0; i <= maxVal; i++) {
-        html += `<option value="${i}">${i} ชิ้น</option>`;
-      }
-      sel.innerHTML = html;
-    }
-
-    populateSelect("basketCut", 50, "เลือกจำนวน");
-    populateSelect("basketFull", 50, "เลือกจำนวน");
-    populateSelect("boardCut", 10, "เลือกจำนวน");
-    populateSelect("boardFull", 10, "เลือกจำนวน");
-    populateSelect("monitorB", 120, "เลือกจำนวน");
-
-    const GAS_ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbzKRHb6YZa8cMH0P-9H-jTXiTNgcDy_W-YR7Z9JXcoBJ2Hd9xLbQ5okHoFZB6ZzjmGk/exec";
-
-    // Helper: Mark/Clear Field Error
-    function markFieldError(el, isError) {
-      if (!el) return;
-      if (isError) {
-        el.classList.add("border-rose-500", "bg-rose-50", "ring-2", "ring-rose-200");
-      } else {
-        el.classList.remove("border-rose-500", "bg-rose-50", "ring-2", "ring-rose-200");
-      }
-    }
-
-    ["machineId", "techId", "partNo", "lotNo", "auditType", "finishDate", "auditorId", "c7OtherInput", "c9OtherInput", "reasonMismatch", "notEqualAuditor", "reasonOver10", "leaderId", "basketCut", "basketFull", "boardCut", "boardFull", "monitorB"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.addEventListener("input", () => markFieldError(el, false));
-        el.addEventListener("change", () => markFieldError(el, false));
-      }
-    });
-
-    // Strict Section 1 Validation
-    function validateSection1(showAlert = true) {
-      const fields = [
-        { id: "machineId", label: "Machine Selection (หมายเลขเครื่องจักร)" },
-        { id: "techId", label: "Technician ID (รหัสช่าง)" },
-        { id: "partNo", label: "Part Number" },
-        { id: "lotNo", label: "Lot No." },
-        { id: "auditType", label: "Audit Type (ประเภทการ Audit)" },
-        { id: "finishDate", label: "Finish Date (วันที่)" },
-        { id: "finishHour", label: "Technician Finish Time (ชั่วโมง)", boxId: "finishTimeBox" },
-        { id: "finishMinute", label: "Technician Finish Time (นาที)", boxId: "finishTimeBox" },
-        { id: "auditorId", label: "Auditor ID (รหัสผู้ตรวจ)" }
-      ];
-
-      let firstMissingEl = null;
-      let missingLabels = [];
-
-      fields.forEach(f => {
-        const el = document.getElementById(f.id);
-        const targetBox = f.boxId ? document.getElementById(f.boxId) : el;
-        const val = el ? el.value.trim() : "";
-        if (!val) {
-          markFieldError(targetBox, true);
-          if (!firstMissingEl) firstMissingEl = el;
-          missingLabels.push(f.label);
-        } else {
-          markFieldError(targetBox, false);
-        }
-      });
-
-      if (firstMissingEl) {
-        firstMissingEl.scrollIntoView({ behavior: "smooth", block: "center" });
-        setTimeout(() => firstMissingEl.focus(), 250);
-        if (showAlert) {
-          alert("⚠️ กรุณาลงข้อมูลในส่วนที่ 1 (ข้อมูลทั่วไป) ให้ครบทุกช่องก่อนไปต่อ:\n- " + missingLabels.join("\n- "));
-        }
-        return false;
-      }
-      return true;
-    }
-
-    // 2. State & Button Checklists
-    const checklistOrder = [
-      "c1_1", "c1_2", "c1_3", "c1_4", "c1_5", "c1_6",
-      "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9"
-    ];
-
-    const checklistAnswers = {
-      c1_1: "", c1_2: "", c1_3: "", c1_4: "", c1_5: "", c1_6: "",
-      c2: "", c3: "", c4: "", c5: "", c6: "", c7: "", c8: "", c9: ""
-    };
-
-    function markQuestionRowError(key, isError) {
-      const row = document.getElementById("row_" + key);
-      const warn = document.getElementById("warn_" + key);
-      if (!row) return;
-      if (isError) {
-        row.classList.add("border-rose-500", "bg-rose-50/60", "ring-2", "ring-rose-200");
-        if (warn) warn.classList.remove("hidden");
-      } else {
-        row.classList.remove("border-rose-500", "bg-rose-50/60", "ring-2", "ring-rose-200");
-        if (warn) warn.classList.add("hidden");
-      }
-    }
-
-    function refreshChecklistUI() {
-      document.querySelectorAll(".btn-check").forEach(btn => {
-        const name = btn.dataset.name;
-        const val = btn.dataset.val;
-        if (checklistAnswers[name] === val) {
-          btn.className = "btn-check flex-1 sm:flex-none py-2.5 px-5 rounded-xl text-xs font-bold border transition bg-blue-600 text-white border-blue-600 shadow-sm";
-        } else {
-          btn.className = "btn-check flex-1 sm:flex-none py-2.5 px-5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200 transition";
-        }
-      });
-
-      const c7OtherBox = document.getElementById("c7OtherBox");
-      if (checklistAnswers.c7 === "Other") {
-        c7OtherBox.classList.remove("hidden");
-      } else {
-        c7OtherBox.classList.add("hidden");
-      }
-
-      const c9OtherBox = document.getElementById("c9OtherBox");
-      if (checklistAnswers.c9 === "Other") {
-        c9OtherBox.classList.remove("hidden");
-      } else {
-        c9OtherBox.classList.add("hidden");
-      }
-    }
-    refreshChecklistUI();
-
-    function validateSection2(upToKey = null, showAlert = true) {
-      let firstMissingEl = null;
-      const targetIdx = upToKey ? checklistOrder.indexOf(upToKey) : checklistOrder.length;
-
-      for (let i = 0; i < targetIdx; i++) {
-        const key = checklistOrder[i];
-        if (!checklistAnswers[key]) {
-          markQuestionRowError(key, true);
-          if (!firstMissingEl) firstMissingEl = document.getElementById("row_" + key);
-        } else {
-          markQuestionRowError(key, false);
-          if (key === "c7" && checklistAnswers.c7 === "Other") {
-            const c7In = document.getElementById("c7OtherInput");
-            if (!c7In.value.trim()) {
-              markQuestionRowError("c7", true);
-              markFieldError(c7In, true);
-              if (!firstMissingEl) firstMissingEl = c7In;
-            }
-          }
-          if (key === "c9" && checklistAnswers.c9 === "Other") {
-            const c9In = document.getElementById("c9OtherInput");
-            if (!c9In.value.trim()) {
-              markQuestionRowError("c9", true);
-              markFieldError(c9In, true);
-              if (!firstMissingEl) firstMissingEl = c9In;
-            }
-          }
-        }
-      }
-
-      if (firstMissingEl) {
-        firstMissingEl.scrollIntoView({ behavior: "smooth", block: "center" });
-        if (showAlert) {
-          alert("⚠️ กรุณาตอบรายการตรวจสอบตามลำดับให้ครบทุกข้อ ไม่งั้นไม่สามารถไปต่อได้ครับ");
-        }
-        return false;
-      }
-      return true;
-    }
-
-    document.querySelectorAll(".btn-check").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (!validateSection1(true)) return;
-        const name = btn.dataset.name;
-        const val = btn.dataset.val;
-
-        if (!validateSection2(name, true)) return;
-
-        checklistAnswers[name] = val;
-        markQuestionRowError(name, false);
-        refreshChecklistUI();
-        if (name === "c7" && val === "Other") {
-          document.getElementById("c7OtherInput").focus();
-        }
-        if (name === "c9" && val === "Other") {
-          document.getElementById("c9OtherInput").focus();
-        }
-      });
-    });
-
-    // Select All Standard Button
-    document.getElementById("btnSelectAllStd").addEventListener("click", () => {
-      if (!validateSection1(true)) return;
-      checklistAnswers.c1_1 = "-";
-      checklistAnswers.c1_2 = "ไม่มี";
-      checklistAnswers.c1_3 = "ไม่มี";
-      checklistAnswers.c1_4 = "ไม่มี";
-      checklistAnswers.c1_5 = "-";
-      checklistAnswers.c1_6 = "ไม่มี";
-      checklistAnswers.c2 = "ตรง";
-      checklistAnswers.c3 = "มี";
-      checklistAnswers.c4 = "ถูกต้อง";
-      checklistAnswers.c5 = "แยก";
-      checklistAnswers.c6 = "ตรง";
-      checklistAnswers.c7 = "ตรง";
-      checklistAnswers.c8 = "ครบ";
-      checklistAnswers.c9 = "-";
-      checklistOrder.forEach(k => markQuestionRowError(k, false));
-      refreshChecklistUI();
-    });
-
-    // 10.1 & 10.2 Toggles
-    let chk10_1 = false;
-    let chk10_2 = false;
-
-    const btnChk10_1 = document.getElementById("btnChk10_1");
-    const boxChk10_1 = document.getElementById("boxChk10_1");
-    const warn10_1 = document.getElementById("warn_c10_1");
-
-    function renderChk10_1(isError = false) {
-      if (chk10_1) {
-        btnChk10_1.className = "flex items-center gap-4 p-4 rounded-2xl border transition-all text-left bg-emerald-50 border-emerald-300";
-        boxChk10_1.className = "w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm";
-        boxChk10_1.innerText = "✓";
-        warn10_1.classList.add("hidden");
-      } else if (isError) {
-        btnChk10_1.className = "flex items-center gap-4 p-4 rounded-2xl border transition-all text-left bg-rose-50 border-rose-500 ring-2 ring-rose-200";
-        boxChk10_1.className = "w-6 h-6 rounded-lg border border-rose-400 bg-white text-transparent flex items-center justify-center font-bold text-xs shrink-0";
-        boxChk10_1.innerText = "";
-        warn10_1.classList.remove("hidden");
-      } else {
-        btnChk10_1.className = "flex items-center gap-4 p-4 rounded-2xl border transition-all text-left bg-slate-50 border-slate-200";
-        boxChk10_1.className = "w-6 h-6 rounded-lg border border-slate-300 bg-white text-transparent flex items-center justify-center font-bold text-xs shrink-0";
-        boxChk10_1.innerText = "";
-        warn10_1.classList.add("hidden");
-      }
-    }
-
-    btnChk10_1.addEventListener("click", () => {
-      if (!validateSection1(true)) return;
-      if (!validateSection2(null, true)) return;
-      chk10_1 = !chk10_1;
-      renderChk10_1(false);
-    });
-
-    const btnChk10_2 = document.getElementById("btnChk10_2");
-    const boxChk10_2 = document.getElementById("boxChk10_2");
-    const warn10_2 = document.getElementById("warn_c10_2");
-
-    function renderChk10_2(isError = false) {
-      if (chk10_2) {
-        btnChk10_2.className = "flex items-center gap-4 p-4 rounded-2xl border transition-all text-left bg-emerald-50 border-emerald-300";
-        boxChk10_2.className = "w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm";
-        boxChk10_2.innerText = "✓";
-        warn10_2.classList.add("hidden");
-      } else if (isError) {
-        btnChk10_2.className = "flex items-center gap-4 p-4 rounded-2xl border transition-all text-left bg-rose-50 border-rose-500 ring-2 ring-rose-200";
-        boxChk10_2.className = "w-6 h-6 rounded-lg border border-rose-400 bg-white text-transparent flex items-center justify-center font-bold text-xs shrink-0";
-        boxChk10_2.innerText = "";
-        warn10_2.classList.remove("hidden");
-      } else {
-        btnChk10_2.className = "flex items-center gap-4 p-4 rounded-2xl border transition-all text-left bg-slate-50 border-slate-200";
-        boxChk10_2.className = "w-6 h-6 rounded-lg border border-slate-300 bg-white text-transparent flex items-center justify-center font-bold text-xs shrink-0";
-        boxChk10_2.innerText = "";
-        warn10_2.classList.add("hidden");
-      }
-    }
-
-    btnChk10_2.addEventListener("click", () => {
-      if (!validateSection1(true)) return;
-      if (!validateSection2(null, true)) return;
-      if (!chk10_1) {
-        renderChk10_1(true);
-        btnChk10_1.scrollIntoView({ behavior: "smooth", block: "center" });
-        alert("⚠️ กรุณากดยืนยันข้อ 10.1 ก่อนไปข้อ 10.2 ครับ");
-        return;
-      }
-      chk10_2 = !chk10_2;
-      renderChk10_2(false);
-    });
-
-    // 3. Tally & Auto Calculation
-    function calculateCounts() {
-      const bCutRaw = document.getElementById("basketCut").value;
-      const bFullRaw = document.getElementById("basketFull").value;
-      const bdCutRaw = document.getElementById("boardCut").value;
-      const bdFullRaw = document.getElementById("boardFull").value;
-
-      const bCut = Number(bCutRaw) || 0;
-      const bFull = Number(bFullRaw) || 0;
-      const bdCut = Number(bdCutRaw) || 0;
-      const bdFull = Number(bdFullRaw) || 0;
-
-      const totalBoard = bdCut + bdFull;
-      const totalA = bCut + bFull + totalBoard;
-      document.getElementById("totalADisplay").innerText = totalA;
-
-      const monBRaw = document.getElementById("monitorB").value;
-      const isEqual = (monBRaw !== "" && Number(monBRaw) === totalA) || (monBRaw === "" && totalA === 0);
-
-      const resultBadge = document.getElementById("resultBadge");
-      const resultText = document.getElementById("resultText");
-      const mismatchBox = document.getElementById("mismatchBox");
-      const over10Box = document.getElementById("over10Box");
-      const summaryResult = document.getElementById("summaryResult");
-
-      if (isEqual) {
-        resultBadge.className = "rounded-2xl sm:rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-4 sm:p-5 flex flex-col justify-center items-center gap-1 transition-all";
-        resultText.className = "text-2xl sm:text-3xl font-black text-emerald-700 tracking-tight";
-        resultText.innerText = "เท่ากัน";
-        summaryResult.className = "text-sm font-black text-emerald-600 uppercase";
-        summaryResult.innerText = "เท่ากัน";
-        mismatchBox.classList.add("hidden");
-      } else {
-        resultBadge.className = "rounded-2xl sm:rounded-3xl border-2 border-rose-300 bg-rose-50 p-4 sm:p-5 flex flex-col justify-center items-center gap-1 transition-all";
-        resultText.className = "text-2xl sm:text-3xl font-black text-rose-700 tracking-tight";
-        resultText.innerText = "ไม่เท่ากัน";
-        summaryResult.className = "text-sm font-black text-rose-600 uppercase";
-        summaryResult.innerText = "ไม่เท่ากัน";
-        mismatchBox.classList.remove("hidden");
-      }
-
-      if (totalA > 10) {
-        over10Box.classList.remove("hidden");
-      } else {
-        over10Box.classList.add("hidden");
-      }
-
-      updateSummary();
-    }
-
-    document.querySelectorAll(".tally-select, #monitorB").forEach(el => {
-      el.addEventListener("mousedown", (e) => {
-        if (!validateSection1(true) || !validateSection2(null, true)) {
-          e.preventDefault();
-          return;
-        }
-        if (!chk10_1) {
-          e.preventDefault();
-          renderChk10_1(true);
-          btnChk10_1.scrollIntoView({ behavior: "smooth", block: "center" });
-          alert("⚠️ กรุณากดยืนยันข้อ 10.1 และ 10.2 ก่อนเลือกจำนวนชิ้นงานครับ");
-          return;
-        }
-        if (!chk10_2) {
-          e.preventDefault();
-          renderChk10_2(true);
-          btnChk10_2.scrollIntoView({ behavior: "smooth", block: "center" });
-          alert("⚠️ กรุณากดยืนยันข้อ 10.2 ก่อนเลือกจำนวนชิ้นงานครับ");
-          return;
-        }
-      });
-      el.addEventListener("change", calculateCounts);
-    });
-
-    function validateSection3(showAlert = true) {
-      if (!chk10_1) {
-        renderChk10_1(true);
-        btnChk10_1.scrollIntoView({ behavior: "smooth", block: "center" });
-        if (showAlert) alert("⚠️ กรุณากดยืนยันข้อ 10.1 เคลียร์ค่าจำนวนยอดงานที่บรรทัด Count ให้เป็น 0");
-        return false;
-      }
-      if (!chk10_2) {
-        renderChk10_2(true);
-        btnChk10_2.scrollIntoView({ behavior: "smooth", block: "center" });
-        if (showAlert) alert("⚠️ กรุณากดยืนยันข้อ 10.2 ใส่ค่า Target จำนวนชิ้นงาน Setting ที่บรรทัด Preset = 10 ชิ้น");
-        return false;
-      }
-
-      const countDropdowns = [
-        { id: "basketCut", label: "10.3 ในตะกร้างาน Setting (งานผ่า)" },
-        { id: "basketFull", label: "10.3 ในตะกร้างาน Setting (งานเต็ม)" },
-        { id: "boardCut", label: "10.4 หน้าบอร์ดช่าง (งานผ่า)" },
-        { id: "boardFull", label: "10.4 หน้าบอร์ดช่าง (งานเต็ม)" },
-        { id: "monitorB", label: "10.6 จำนวนชิ้นงานที่ Monitor Count (B)" }
-      ];
-
-      for (const item of countDropdowns) {
-        const el = document.getElementById(item.id);
-        if (el.value === "") {
-          markFieldError(el, true);
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-          if (showAlert) alert("⚠️ กรุณาเลือกจำนวนในช่อง: " + item.label);
-          return false;
-        }
-      }
-
-      const bCut = Number(document.getElementById("basketCut").value) || 0;
-      const bFull = Number(document.getElementById("basketFull").value) || 0;
-      const bdCut = Number(document.getElementById("boardCut").value) || 0;
-      const bdFull = Number(document.getElementById("boardFull").value) || 0;
-      const totalA = bCut + bFull + bdCut + bdFull;
-      const monB = Number(document.getElementById("monitorB").value) || 0;
-      const isEqual = (totalA === monB);
-
-      if (!isEqual) {
-        const rMis = document.getElementById("reasonMismatch");
-        const rAud = document.getElementById("notEqualAuditor");
-        if (!rMis.value.trim()) {
-          markFieldError(rMis, true);
-          rMis.scrollIntoView({ behavior: "smooth", block: "center" });
-          rMis.focus();
-          if (showAlert) alert("⚠️ จำนวนชิ้นงานไม่ตรงกัน กรุณาระบุสาเหตุที่จำนวนชิ้นงานนับไม่ตรงกัน");
-          return false;
-        }
-        if (!rAud.value.trim()) {
-          markFieldError(rAud, true);
-          rAud.scrollIntoView({ behavior: "smooth", block: "center" });
-          rAud.focus();
-          if (showAlert) alert("⚠️ จำนวนชิ้นงานไม่ตรงกัน กรุณาระบุรหัส Auditor");
-          return false;
-        }
-      }
-
-      if (totalA > 10) {
-        const rOver10 = document.getElementById("reasonOver10");
-        const lId = document.getElementById("leaderId");
-        if (!rOver10.value.trim()) {
-          markFieldError(rOver10, true);
-          rOver10.scrollIntoView({ behavior: "smooth", block: "center" });
-          rOver10.focus();
-          if (showAlert) alert("⚠️ จำนวนชิ้นงาน Setting เกิน 10 ชิ้น กรุณาระบุสาเหตุที่ใช้ชิ้นงานมากกว่า 10 ชิ้น");
-          return false;
-        }
-        if (!lId.value.trim()) {
-          markFieldError(lId, true);
-          lId.scrollIntoView({ behavior: "smooth", block: "center" });
-          lId.focus();
-          if (showAlert) alert("⚠️ จำนวนชิ้นงาน Setting เกิน 10 ชิ้น กรุณาระบุรหัสพนักงาน Leader ผู้ควบคุม");
-          return false;
-        }
-      }
-
-      return true;
-    }
-
-    // 4. Discard Card Toggle
-    let isDiscarded = false;
-    const discardCard = document.getElementById("discardCard");
-    const discardIconCircle = document.getElementById("discardIconCircle");
-    const discardTitle = document.getElementById("discardTitle");
-    const discardSubtitle = document.getElementById("discardSubtitle");
-    const btnSubmit = document.getElementById("btnSubmit");
-
-    discardCard.addEventListener("click", () => {
-      if (!isDiscarded) {
-        if (!validateSection1(true)) return;
-        if (!validateSection2(null, true)) return;
-        if (!validateSection3(true)) return;
-      }
-
-      isDiscarded = !isDiscarded;
-      if (isDiscarded) {
-        discardCard.className = "cursor-pointer group p-6 sm:p-8 text-center rounded-3xl border-2 border-dashed border-emerald-500 bg-emerald-50 transition-all select-none shadow-sm";
-        discardIconCircle.className = "w-14 h-14 mx-auto rounded-full bg-emerald-600 text-white flex items-center justify-center mb-3 scale-110 shadow-md shadow-emerald-500/20 transition-all duration-300";
-        discardIconCircle.innerHTML = '<i data-lucide="check" class="w-8 h-8 font-black"></i>';
-        discardTitle.className = "text-base sm:text-lg font-black text-emerald-800 mb-1 transition-colors";
-        discardTitle.innerText = "ยืนยันทิ้งชิ้นงานเรียบร้อยแล้ว";
-        discardSubtitle.innerText = "ตรวจสอบครบถ้วน — พร้อม Submit";
-        
-        btnSubmit.disabled = false;
-        btnSubmit.className = "w-full h-14 rounded-2xl font-black text-sm tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all cursor-pointer bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.99]";
-      } else {
-        discardCard.className = "cursor-pointer group p-6 sm:p-8 text-center rounded-3xl border-2 border-dashed border-slate-300 bg-white hover:border-slate-400 transition-all select-none shadow-sm";
-        discardIconCircle.className = "w-14 h-14 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3 transition-all duration-300";
-        discardIconCircle.innerHTML = '<i data-lucide="trash-2" class="w-7 h-7"></i>';
-        discardTitle.className = "text-base sm:text-lg font-black text-slate-700 mb-1 transition-colors";
-        discardTitle.innerText = "ขั้นตอนทิ้งชิ้นงาน";
-        discardSubtitle.innerText = "กดเพื่อยืนยันว่าทิ้งชิ้นงานเสร็จเรียบร้อยแล้ว *";
-
-        btnSubmit.disabled = true;
-        btnSubmit.className = "w-full h-14 rounded-2xl font-black text-sm tracking-widest flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer bg-slate-200 text-slate-400 cursor-not-allowed";
-      }
-      lucide.createIcons();
-    });
-
-    // 5. Update Summary Card & Auto-Extract Machine ID from Lot No.
-    function updateSummary() {
-      const mId = document.getElementById("machineId").value || "-";
-      const pNo = document.getElementById("partNo").value || "-";
-      const lNo = document.getElementById("lotNo").value || "-";
-      const tId = document.getElementById("techId").value || "-";
-
-      document.getElementById("summaryMachine").innerText = mId;
-      document.getElementById("summaryPartLot").innerText = `${pNo} / ${lNo}`;
-      document.getElementById("summaryTech").innerText = tId;
-    }
-
-    document.getElementById("lotNo").addEventListener("input", (e) => {
-      const val = e.target.value.trim();
-      const match = val.match(/^([a-zA-Z]+)-?(\d+)/);
-      if (match) {
-        document.getElementById("machineId").value = `${match[1].toUpperCase()}-${match[2].padStart(2, '0')}`;
-      }
-      updateSummary();
-    });
-
-    ["machineId", "partNo", "techId"].forEach(id => {
-      document.getElementById(id).addEventListener("input", updateSummary);
-    });
-
-    // ========================================================
-    // 6. UPGRADED RAPID SCANNER (iOS-Proof + HD Auto-Focus + Native Camera Fallback)
-    // ========================================================
-    const modal = document.getElementById("scannerModal");
-    const liveCameraContainer = document.getElementById("liveCameraContainer");
-    const fallbackCameraBox = document.getElementById("fallbackCameraBox");
+    // ─────────────────────────────────────────────────────────────
+    // 1. ระบบกล้อง Rapid Scan v2.7 (iOS-Proof + Live WebRTC + Native Photo Fallback)
+    // ─────────────────────────────────────────────────────────────
+    const video = document.getElementById("liveVideo");
+    const canvasElement = document.getElementById("qrCanvas");
+    const canvas = canvasElement.getContext("2d", { willReadFrequently: true });
+    const container = document.getElementById("scannerContainer");
+    const fallbackScanBox = document.getElementById("fallbackScanBox");
     const fallbackReasonText = document.getElementById("fallbackReasonText");
+    const nativeScanRow = document.getElementById("nativeScanRow");
     const qrFileInput = document.getElementById("qrFileInput");
     const btnNativePhotoScan = document.getElementById("btnNativePhotoScan");
     const nativePhotoScanText = document.getElementById("nativePhotoScanText");
-    const video = document.getElementById("liveVideo");
-    const canvas = document.getElementById("qrCanvas");
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const btnToggleZoom = document.getElementById("btnToggleZoom");
-    const zoomText = document.getElementById("zoomText");
-    const btnToggleTorch = document.getElementById("btnToggleTorch");
-    const torchText = document.getElementById("torchText");
+    const btnText = document.getElementById("scanBtnText");
+    const cameraSelect = document.getElementById("cameraSelect");
 
     let stream = null;
-    let animId = null;
-    let currentZoom = 1.0;
-    let isTorchOn = false;
-    let videoTrack = null;
-    let trackCapabilities = {};
-    let nativeBarcodeDetector = null;
     let isScanning = false;
+    let animationId = null;
+    let currentZoom = 1;
+    let videoTrack = null;
+    let nativeBarcodeDetector = null;
+    let isDetectingFrame = false;
 
-    // Check if browser has hardware-accelerated Native BarcodeDetector API
-    if ('BarcodeDetector' in window) {
+    if ("BarcodeDetector" in window) {
       BarcodeDetector.getSupportedFormats()
         .then(formats => {
-          if (formats.includes('qr_code')) {
-            nativeBarcodeDetector = new BarcodeDetector({ formats: ['qr_code'] });
+          if (formats.includes("qr_code")) {
+            nativeBarcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
           }
         })
         .catch(() => { nativeBarcodeDetector = null; });
     }
 
-    // Audio Feedback (Beep on Scan)
-    function playBeep() {
-      try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(987.77, audioCtx.currentTime); // B5 note
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.15);
-      } catch (e) {}
+    function hasMediaDevicesSupport() {
+      return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") ||
+             !!(navigator.webkitGetUserMedia || navigator.mozGetUserMedia || navigator.getUserMedia);
     }
 
-    // Safe getUserMedia wrapper supporting modern & legacy WebKit browsers
     function requestCameraStream(constraints) {
       if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
         return navigator.mediaDevices.getUserMedia(constraints);
@@ -1385,62 +742,96 @@
           legacyGetUserMedia.call(navigator, constraints, resolve, reject);
         });
       }
-      return Promise.reject(new Error("NO_MEDIADEVICES"));
+      return Promise.reject(new Error("เบราว์เซอร์ไม่รองรับ navigator.mediaDevices"));
     }
 
-    function showFallbackCameraUI(reasonMsg) {
-      liveCameraContainer.classList.add("hidden");
-      fallbackCameraBox.classList.remove("hidden");
+    function showFallbackScanUI(reasonMsg) {
+      container.classList.add("hidden");
+      fallbackScanBox.classList.remove("hidden");
+      nativeScanRow.classList.remove("hidden");
       if (reasonMsg) fallbackReasonText.innerText = reasonMsg;
+      btnText.innerText = "ซ่อนตัวสแกน";
+      isScanning = true;
       lucide.createIcons();
     }
 
-    function showLiveCameraUI() {
-      liveCameraContainer.classList.remove("hidden");
-      fallbackCameraBox.classList.add("hidden");
+    // ค้นหารายการกล้องทั้งหมดในอุปกรณ์ (ปลอดภัยสำหรับ iOS)
+    async function populateCameraList() {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== "function") {
+        return;
+      }
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(d => d.kind === "videoinput");
+
+        cameraSelect.innerHTML = "";
+        if (videoDevices.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.text = "กล้องเริ่มต้น";
+          cameraSelect.appendChild(opt);
+          return;
+        }
+
+        videoDevices.forEach((device, index) => {
+          const opt = document.createElement("option");
+          opt.value = device.deviceId;
+          let label = device.label || `กล้อง ${index + 1}`;
+          if (/back|rear|environment/i.test(label)) {
+            label = `กล้องหลัง (${label})`;
+          } else if (/front|user/i.test(label)) {
+            label = `กล้องหน้า (${label})`;
+          }
+          opt.text = label;
+          cameraSelect.appendChild(opt);
+        });
+
+        const backIndex = videoDevices.findIndex(d => /back|rear|environment/i.test(d.label));
+        if (backIndex !== -1) {
+          cameraSelect.selectedIndex = backIndex;
+        }
+      } catch (err) {
+        console.warn("ไม่สามารถเรียกดูรายชื่อกล้องได้:", err);
+      }
     }
 
-    document.getElementById("btnOpenScan").addEventListener("click", async () => {
-      modal.classList.remove("hidden");
-      showLiveCameraUI();
-      lucide.createIcons();
+    // เริ่มต้นเปิดกล้องตาม deviceId ที่เลือก (มี Fallback สำหรับ iPhone)
+    async function startCamera(deviceId = null) {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
 
-      // Check secure context & mediaDevices availability first (prevents iOS 'undefined is not an object' crash)
-      const hasMediaDevices = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") ||
-                              !!(navigator.webkitGetUserMedia || navigator.getUserMedia);
+      // แสดงปุ่มถ่ายรูปด้วยกล้องหลักทันทีที่เริ่มสแกน (ไม่ให้ผู้ใช้ค้างหากรอสิทธิ์กล้อง)
+      nativeScanRow.classList.remove("hidden");
 
-      if (!hasMediaDevices) {
+      if (!hasMediaDevicesSupport()) {
         const isHttp = location.protocol === "http:" && !["localhost", "127.0.0.1"].includes(location.hostname);
         const msg = isHttp
-          ? "หน้าเว็บถูกเปิดผ่าน HTTP (ไม่ใช่ HTTPS) ทำให้ iPhone ปิดกั้นกล้อง Live — กรุณากดปุ่มสีเขียวด้านล่างเพื่อเปิดกล้องถ่ายสแกน QR ได้ทันที"
-          : "iPhone เครื่องนี้ปิดกั้นกล้อง Live ในเบราว์เซอร์ (มักพบใน Chrome บน iOS ที่ปิดสิทธิ์กล้อง, โหมดไม่ระบุตัวตน, Lockdown Mode หรือเปิดผ่านแอป LINE/Teams) — กดปุ่มสีเขียวด้านล่างเพื่อเปิดกล้องถ่ายรูปสแกน QR ได้ทันที หรือเปิดเว็บด้วย Safari";
-        showFallbackCameraUI(msg);
+          ? "ลิงก์นี้ถูกเปิดผ่าน HTTP (ไม่ใช่ HTTPS) ทำให้ iPhone ปิดกั้นกล้อง Live — กรุณากดปุ่มสีเขียวด้านล่างเพื่อถ่ายรูปสแกน QR ได้ทันที"
+          : "iPhone เครื่องนี้ปิดกั้นกล้อง Live ในเบราว์เซอร์ (มักพบใน Chrome บน iOS ที่ปิดสิทธิ์กล้อง, แท็บไม่ระบุตัวตน หรือเปิดผ่าน LINE/Teams) — กดปุ่มสีเขียวด้านล่างเพื่อเปิดกล้องหลักถ่ายสแกน QR ได้ทันที หรือเปิดเว็บด้วย Safari";
+        showFallbackScanUI(msg);
         return;
       }
 
-      try {
-        // Request HD stream with continuous auto-focus to prevent close-up blur
-        const hdConstraints = {
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 1920, min: 1280 },
-            height: { ideal: 1080, min: 720 },
-            advanced: [{ focusMode: "continuous" }]
-          },
-          audio: false
-        };
+      const primaryConstraints = {
+        video: deviceId
+          ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      };
 
+      try {
         try {
-          stream = await requestCameraStream(hdConstraints);
-        } catch (errHD) {
+          stream = await requestCameraStream(primaryConstraints);
+        } catch (errPrimary) {
           try {
-            // iOS-friendly fallback constraints (without strict min/advanced focusMode)
+            // Fallback สำหรับ iPhone บางรุ่นที่ไม่รับความละเอียด/deviceId ที่ระบุ
             stream = await requestCameraStream({
               video: { facingMode: { ideal: "environment" } },
               audio: false
             });
           } catch (errEnv) {
-            // Last-resort generic video constraint
             stream = await requestCameraStream({ video: true, audio: false });
           }
         }
@@ -1451,48 +842,158 @@
         video.muted = true;
         await video.play();
 
-        // Inspect hardware capabilities (Zoom & Torch)
         videoTrack = stream.getVideoTracks()[0];
-        trackCapabilities = videoTrack && videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
-
-        // Auto apply continuous focus if supported
-        if (trackCapabilities.focusMode && trackCapabilities.focusMode.includes('continuous')) {
-          try {
-            await videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
-          } catch(e) {}
-        }
-
-        // Setup Zoom button if device supports hardware zoom
-        if (trackCapabilities.zoom) {
-          btnToggleZoom.classList.remove("hidden");
-          currentZoom = trackCapabilities.zoom.min || 1.0;
-          zoomText.innerText = `${currentZoom.toFixed(1)}x`;
-        } else {
-          btnToggleZoom.classList.add("hidden");
-        }
-
-        // Setup Torch button if device supports flashlight
-        if (trackCapabilities.torch) {
-          btnToggleTorch.classList.remove("hidden");
-          isTorchOn = false;
-          torchText.innerText = "เปิดไฟ";
-        } else {
-          btnToggleTorch.classList.add("hidden");
-        }
-
+        fallbackScanBox.classList.add("hidden");
+        container.classList.remove("hidden");
+        nativeScanRow.classList.remove("hidden");
+        btnText.innerText = "ปิดกล้อง";
         isScanning = true;
-        scanLoop();
+
+        // ขอ Continuous Auto-Focus หากอุปกรณ์รองรับ
+        if (videoTrack && typeof videoTrack.getCapabilities === "function") {
+          try {
+            const caps = videoTrack.getCapabilities();
+            if (caps.focusMode && caps.focusMode.includes("continuous")) {
+              await videoTrack.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+            }
+          } catch (e) {}
+        }
+
+        await populateCameraList();
+        if (videoTrack && typeof videoTrack.getSettings === "function") {
+          const activeDeviceId = videoTrack.getSettings()?.deviceId;
+          if (activeDeviceId) cameraSelect.value = activeDeviceId;
+        }
+
+        applyZoom(currentZoom);
+        animationId = requestAnimationFrame(scanQRCodeLoop);
       } catch (err) {
-        // Instead of crashing/blocking the user, switch smoothly to Native iPhone Camera Photo Scan
         const isDenied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
         const msg = isDenied
-          ? "ไม่ได้รับอนุญาตสิทธิ์กล้องในเบราว์เซอร์ (ตรวจสอบ: ตั้งค่า iPhone > Chrome/Safari > กล้อง > เปิด) — สามารถกดปุ่มสีเขียวด้านล่างเพื่อถ่ายรูปสแกน QR ได้ทันที"
+          ? "เบราว์เซอร์ไม่ได้รับอนุญาตสิทธิ์กล้อง (ตั้งค่า iPhone > Chrome/Safari > กล้อง > เปิด) — สามารถกดปุ่มสีเขียวด้านล่างเพื่อถ่ายรูปสแกน QR ได้ทันที"
           : "ไม่สามารถเปิดกล้อง Live ได้ (" + (err.message || err.name) + ") — กดปุ่มสีเขียวด้านล่างเพื่อใช้กล้องหลักถ่ายรูปสแกน QR ได้ทันที";
-        showFallbackCameraUI(msg);
+        showFallbackScanUI(msg);
+      }
+    }
+
+    // ฟังก์ชันซูมกล้อง (Hardware Zoom + CSS Digital Zoom + ROI Crop)
+    async function applyZoom(zoomFactor) {
+      currentZoom = Number(zoomFactor) || 1;
+
+      if (videoTrack && typeof videoTrack.getCapabilities === "function") {
+        try {
+          const capabilities = videoTrack.getCapabilities();
+          if (capabilities.zoom) {
+            const min = capabilities.zoom.min || 1;
+            const max = capabilities.zoom.max || 10;
+            const clamped = Math.min(Math.max(currentZoom, min), max);
+            await videoTrack.applyConstraints({
+              advanced: [{ zoom: clamped }]
+            });
+          }
+        } catch (e) {}
+      }
+
+      video.style.transform = `scale(${currentZoom})`;
+      video.style.transformOrigin = "center center";
+
+      document.querySelectorAll(".btn-zoom").forEach(btn => {
+        const isCurrent = Number(btn.dataset.zoom) === currentZoom;
+        if (isCurrent) {
+          btn.className = "btn-zoom px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-blue-600 text-white border-blue-600";
+        } else {
+          btn.className = "btn-zoom px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-100";
+        }
+      });
+    }
+
+    document.querySelectorAll(".btn-zoom").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyZoom(btn.dataset.zoom);
+      });
+    });
+
+    cameraSelect.addEventListener("change", () => {
+      if (isScanning && cameraSelect.value) {
+        startCamera(cameraSelect.value);
       }
     });
 
-    // Native Camera Photo Scan (Works 100% on ALL iPhones including Chrome/LINE/Teams WebViews)
+    document.getElementById("btnToggleScan").addEventListener("click", () => {
+      if (!isScanning) {
+        startCamera(cameraSelect.value || null);
+      } else {
+        stopScanner();
+      }
+    });
+
+    function stopScanner() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+      videoTrack = null;
+      if (animationId) cancelAnimationFrame(animationId);
+      container.classList.add("hidden");
+      fallbackScanBox.classList.add("hidden");
+      nativeScanRow.classList.add("hidden");
+      btnText.innerText = "เปิดกล้องสแกน";
+      isScanning = false;
+      video.style.transform = "scale(1)";
+    }
+
+    async function scanQRCodeLoop() {
+      if (video.readyState === video.HAVE_ENOUGH_DATA && isScanning && !isDetectingFrame) {
+        isDetectingFrame = true;
+        try {
+          if (nativeBarcodeDetector) {
+            try {
+              const barcodes = await nativeBarcodeDetector.detect(video);
+              if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                handleScannedQR(barcodes[0].rawValue);
+                stopScanner();
+                return;
+              }
+            } catch (e) {}
+          }
+
+          // Crop ตามพื้นที่ซูม + จำกัดขนาดไม่เกิน 1000px เพื่อให้ iPhone ประมวลผลเร็ว
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          const cropDiv = currentZoom > 1 ? Math.min(currentZoom, 2.5) : 1;
+          const srcW = Math.floor(vw / cropDiv);
+          const srcH = Math.floor(vh / cropDiv);
+          const srcX = Math.floor((vw - srcW) / 2);
+          const srcY = Math.floor((vh - srcH) / 2);
+
+          const scale = Math.min(1, 1000 / Math.max(srcW, srcH));
+          const dstW = Math.max(1, Math.floor(srcW * scale));
+          const dstH = Math.max(1, Math.floor(srcH * scale));
+
+          canvasElement.width = dstW;
+          canvasElement.height = dstH;
+          canvas.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, dstW, dstH);
+
+          const imageData = canvas.getImageData(0, 0, dstW, dstH);
+          const code = jsQR(imageData.data, dstW, dstH, {
+            inversionAttempts: "attemptBoth"
+          });
+
+          if (code && code.data) {
+            handleScannedQR(code.data);
+            stopScanner();
+            return;
+          }
+        } finally {
+          isDetectingFrame = false;
+        }
+      }
+      if (isScanning) {
+        animationId = requestAnimationFrame(scanQRCodeLoop);
+      }
+    }
+
+    // ── โหมดสแกนด้วยกล้องหลัก (Native Photo Scan) สำหรับ iPhone ที่ปิดกล้อง Live ──
     btnNativePhotoScan.addEventListener("click", () => {
       qrFileInput.value = "";
       qrFileInput.click();
@@ -1504,7 +1005,6 @@
         const img = new Image();
         img.onload = async () => {
           try {
-            // Method 1: Native BarcodeDetector (if available)
             if (nativeBarcodeDetector) {
               try {
                 const found = await nativeBarcodeDetector.detect(img);
@@ -1516,15 +1016,13 @@
               } catch (e) {}
             }
 
-            // Method 2: Multi-Scale & Center-Crop jsQR (safe for iPhone 12MP-48MP photos & small QR on PCT sheets)
             if (window.jsQR) {
               const attempts = [
-                { crop: 1.0, maxDim: 1400 },  // Full photo scaled cleanly
-                { crop: 0.65, maxDim: 1200 }, // Center 65% crop (great for PCT label)
-                { crop: 0.42, maxDim: 1000 }, // Tight center 42% crop (tiny QR code)
-                { crop: 1.0, maxDim: 800 }    // Downscaled full photo (reduces blur/noise)
+                { crop: 1.0, maxDim: 1400 },
+                { crop: 0.65, maxDim: 1200 },
+                { crop: 0.42, maxDim: 1000 },
+                { crop: 1.0, maxDim: 800 }
               ];
-
               const workCanvas = document.createElement("canvas");
               const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
 
@@ -1578,10 +1076,10 @@
       try {
         const decoded = await decodeQRFromImageFile(file);
         if (decoded) {
-          handleDecodedQR(decoded);
-          closeScanModal();
+          handleScannedQR(decoded);
+          stopScanner();
         } else {
-          alert("❌ ไม่พบ QR Code ในภาพถ่าย\nคำแนะนำ: ถ่ายให้เห็น QR Code ชัดเจนอยู่ตรงกลางภาพ และอย่าใกล้จนเบลอ แล้วลองใหม่อีกครั้งครับ");
+          alert("❌ ไม่พบ QR Code ในภาพถ่าย\nคำแนะนำ: ถ่ายให้เห็น QR Code ชัดเจนอยู่ตรงกลางภาพ และอย่าจ่อใกล้จนเบลอ แล้วลองใหม่อีกครั้งครับ");
         }
       } catch (err) {
         alert("❌ เกิดข้อผิดพลาดในการอ่านภาพ: " + err.message);
@@ -1592,108 +1090,74 @@
       }
     });
 
-    // Toggle Zoom (1.0x -> 2.0x -> 1.0x)
-    btnToggleZoom.addEventListener("click", async () => {
-      if (!videoTrack || !trackCapabilities.zoom) return;
-      const minZ = trackCapabilities.zoom.min || 1.0;
-      const maxZ = trackCapabilities.zoom.max || 2.0;
-      const targetZoom = (currentZoom < 1.8) ? Math.min(2.0, maxZ) : minZ;
-      try {
-        await videoTrack.applyConstraints({ advanced: [{ zoom: targetZoom }] });
-        currentZoom = targetZoom;
-        zoomText.innerText = `${currentZoom.toFixed(1)}x`;
-      } catch (e) {
-        console.warn("Zoom constraint error:", e);
-      }
-    });
+    // ─────────────────────────────────────────────────────────────
+    // 2. ตัวช่วย Technician ID (อิสระ + ปุ่ม +V)
+    // ─────────────────────────────────────────────────────────────
+    const techIdInput = document.getElementById("techId");
+    const btnPrefixV = document.getElementById("btnPrefixV");
 
-    // Toggle Torch (Flashlight)
-    btnToggleTorch.addEventListener("click", async () => {
-      if (!videoTrack || !trackCapabilities.torch) return;
-      try {
-        isTorchOn = !isTorchOn;
-        await videoTrack.applyConstraints({ advanced: [{ torch: isTorchOn }] });
-        torchText.innerText = isTorchOn ? "ปิดไฟ" : "เปิดไฟ";
-      } catch (e) {
-        console.warn("Torch constraint error:", e);
-      }
-    });
-
-    function closeScanModal() {
-      isScanning = false;
-      if (animId) cancelAnimationFrame(animId);
-      if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-      }
-      videoTrack = null;
-      modal.classList.add("hidden");
+    function updatePrefixVBtnStyle() {
+      const hasV = techIdInput.value.trim().toUpperCase().startsWith("V");
+      btnPrefixV.className = hasV
+        ? "absolute right-1.5 bg-blue-600 text-white font-bold text-[11px] px-2 py-1 rounded-lg transition active:scale-95"
+        : "absolute right-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-[11px] px-2 py-1 rounded-lg transition active:scale-95";
+      btnPrefixV.innerText = hasV ? "V✓" : "+V";
+      document.getElementById("summaryTech").innerText = techIdInput.value.trim() || "-";
     }
 
-    document.getElementById("btnCloseScan").addEventListener("click", closeScanModal);
+    techIdInput.addEventListener("input", updatePrefixVBtnStyle);
+    techIdInput.addEventListener("blur", () => {
+      techIdInput.value = techIdInput.value.trim().toUpperCase();
+      updatePrefixVBtnStyle();
+    });
 
-    // High performance scan loop:
-    // 1. Try native BarcodeDetector directly from Video element (extremely fast & sharp)
-    // 2. Fallback to jsQR by cropping Region of Interest (ROI) centered to the viewfinder
-    let lastScanTime = 0;
-    async function scanLoop(timestamp) {
-      if (!isScanning) return;
-
-      if (video.readyState === video.HAVE_ENOUGH_DATA) {
-        // Throttle slightly to ~20 scans/sec to save CPU while keeping instant responsiveness
-        if (!lastScanTime || timestamp - lastScanTime > 45) {
-          lastScanTime = timestamp;
-
-          // METHOD 1: Native BarcodeDetector (Chrome / Android / modern browsers)
-          if (nativeBarcodeDetector) {
-            try {
-              const barcodes = await nativeBarcodeDetector.detect(video);
-              if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                handleDecodedQR(barcodes[0].rawValue);
-                closeScanModal();
-                return;
-              }
-            } catch (errDetect) {}
-          }
-
-          // METHOD 2: jsQR with Center Crop (ROI)
-          // Rather than feeding entire frame or downscaling to blurry 640,
-          // we crop the center 65% area where the reticle sits at 1:1 pixel resolution
-          if (window.jsQR) {
-            const vWidth = video.videoWidth;
-            const vHeight = video.videoHeight;
-            const cropRatio = 0.65;
-            const roiSize = Math.floor(Math.min(vWidth, vHeight) * cropRatio);
-            const startX = Math.floor((vWidth - roiSize) / 2);
-            const startY = Math.floor((vHeight - roiSize) / 2);
-
-            canvas.width = roiSize;
-            canvas.height = roiSize;
-            ctx.drawImage(video, startX, startY, roiSize, roiSize, 0, 0, roiSize, roiSize);
-
-            const imgData = ctx.getImageData(0, 0, roiSize, roiSize);
-            const code = jsQR(imgData.data, roiSize, roiSize, { inversionAttempts: "attemptBoth" });
-
-            if (code && code.data) {
-              handleDecodedQR(code.data);
-              closeScanModal();
-              return;
-            }
-          }
-        }
+    btnPrefixV.addEventListener("click", () => {
+      const val = techIdInput.value.trim();
+      if (val.toUpperCase().startsWith("V")) {
+        techIdInput.value = val.slice(1);
+      } else {
+        techIdInput.value = "V" + val;
       }
+      updatePrefixVBtnStyle();
+      techIdInput.focus();
+    });
 
-      animId = requestAnimationFrame(scanLoop);
+    // ─────────────────────────────────────────────────────────────
+    // 3. ช่อง Part No. และ Lot No. (พิมพ์/แก้ไขได้อิสระตลอดเวลา + ปุ่มล้าง)
+    // ─────────────────────────────────────────────────────────────
+    const partNoInput = document.getElementById("partNo");
+    const lotNoInput = document.getElementById("lotNo");
+    const btnClearPart = document.getElementById("btnClearPart");
+    const btnClearLot = document.getElementById("btnClearLot");
+
+    function syncClearButtons() {
+      btnClearPart.classList.toggle("hidden", !partNoInput.value);
+      btnClearLot.classList.toggle("hidden", !lotNoInput.value);
+      document.getElementById("summaryPart").innerText = partNoInput.value.trim() || "-";
+      document.getElementById("summaryLot").innerText = lotNoInput.value.trim() || "-";
     }
 
-    function handleDecodedQR(text) {
-      playBeep();
-      if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+    [partNoInput, lotNoInput].forEach(el => {
+      el.addEventListener("input", syncClearButtons);
+      el.addEventListener("blur", () => {
+        el.value = el.value.trim().toUpperCase();
+        syncClearButtons();
+      });
+    });
 
-      // รองรับทั้ง Comma (,) Pipe (|) หรือ Newline (\n) ในการแยก Part No. กับ Lot No.
-      let pNo = "";
-      let lNo = "";
+    btnClearPart.addEventListener("click", () => {
+      partNoInput.value = "";
+      syncClearButtons();
+      partNoInput.focus();
+    });
 
+    btnClearLot.addEventListener("click", () => {
+      lotNoInput.value = "";
+      syncClearButtons();
+      lotNoInput.focus();
+    });
+
+    function handleScannedQR(text) {
       const cleanText = text.replace(/\r/g, "").trim();
       let parts = [];
       if (cleanText.includes(",")) {
@@ -1705,38 +1169,289 @@
       }
 
       if (parts.length >= 2) {
-        pNo = parts[0].trim();
-        lNo = parts[1].trim();
+        partNoInput.value = parts[0].trim().toUpperCase();
+        lotNoInput.value = parts[1].trim().toUpperCase();
       } else {
-        lNo = cleanText;
+        lotNoInput.value = cleanText.toUpperCase();
+      }
+      syncClearButtons();
+      const badge = document.getElementById("scanBadge");
+      badge.classList.remove("hidden");
+      document.getElementById("scanBadgeText").innerText = "สแกนสำเร็จ: Part=" + partNoInput.value + " | Lot=" + lotNoInput.value;
+      if (navigator.vibrate) navigator.vibrate(100);
+    }
+
+    // สร้างตัวเลือกจำนวน 0 - 40 สำหรับ Dropdown
+    document.querySelectorAll(".qty-select").forEach(sel => {
+      for (let i = 1; i <= 40; i++) {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = String(i);
+        sel.appendChild(opt);
+      }
+    });
+
+    // ตั้งเวลา Finish Time เริ่มต้นเป็นเวลาปัจจุบัน
+    const now = new Date();
+    document.getElementById("finishTime").value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    // ─────────────────────────────────────────────────────────────
+    // 4. Section 3: Toggle 10.1 & 10.2 + คำนวณชิ้นงาน Re-setting อัตโนมัติ
+    // ─────────────────────────────────────────────────────────────
+    const c10_1 = document.getElementById("c10_1");
+    const c10_2 = document.getElementById("c10_2");
+    const card10_1 = document.getElementById("card10_1");
+    const card10_2 = document.getElementById("card10_2");
+    const boxCheck10_1 = document.getElementById("boxCheck10_1");
+    const boxCheck10_2 = document.getElementById("boxCheck10_2");
+
+    function syncCheckCard(chk, card, box) {
+      if (chk.checked) {
+        card.className = "cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border transition-all duration-200 bg-emerald-50 border-emerald-200";
+        box.className = "w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold transition";
+        box.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i>`;
+      } else {
+        card.className = "cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border transition-all duration-200 bg-slate-50 border-slate-200 hover:border-slate-300";
+        box.className = "w-6 h-6 rounded-lg bg-white border border-slate-300 text-slate-400 flex items-center justify-center shrink-0 font-bold transition";
+        box.innerHTML = ``;
+      }
+      lucide.createIcons();
+    }
+
+    card10_1.addEventListener("click", () => {
+      c10_1.checked = !c10_1.checked;
+      syncCheckCard(c10_1, card10_1, boxCheck10_1);
+    });
+
+    card10_2.addEventListener("click", () => {
+      c10_2.checked = !c10_2.checked;
+      syncCheckCard(c10_2, card10_2, boxCheck10_2);
+    });
+
+    function calcTotalSetting() {
+      const bCut = Number(document.getElementById("basketCut").value) || 0;
+      const bFull = Number(document.getElementById("basketFull").value) || 0;
+      const bdCut = Number(document.getElementById("boardCut").value) || 0;
+      const bdFull = Number(document.getElementById("boardFull").value) || 0;
+      
+      const totalA = bCut + bFull + bdCut + bdFull;
+      document.getElementById("totalA").innerText = totalA;
+
+      const monitorB = Number(document.getElementById("monitorB").value) || 0;
+      const verifyBadge = document.getElementById("verifyResultBadge");
+      const verifyText = document.getElementById("verifyText");
+      const notEqualBox = document.getElementById("notEqualBox");
+      const summaryResult = document.getElementById("summaryResult");
+      const over10Box = document.getElementById("over10Box");
+
+      const isEqual = totalA === monitorB;
+      if (isEqual) {
+        verifyBadge.className = "rounded-xl border p-3.5 transition-all duration-300 flex flex-col justify-center items-center gap-0.5 bg-emerald-50 border-emerald-200";
+        verifyText.className = "text-xl sm:text-2xl font-black uppercase text-emerald-600";
+        verifyText.innerText = "เท่ากัน";
+        summaryResult.className = "text-sm font-bold text-emerald-600 uppercase mt-0.5";
+        summaryResult.innerText = "เท่ากัน";
+        notEqualBox.classList.add("hidden");
+      } else {
+        verifyBadge.className = "rounded-xl border p-3.5 transition-all duration-300 flex flex-col justify-center items-center gap-0.5 bg-rose-50 border-rose-200";
+        verifyText.className = "text-xl sm:text-2xl font-black uppercase text-rose-600";
+        verifyText.innerText = "ไม่เท่ากัน";
+        summaryResult.className = "text-sm font-bold text-rose-600 uppercase mt-0.5";
+        summaryResult.innerText = "ไม่เท่ากัน";
+        notEqualBox.classList.remove("hidden");
       }
 
-      if (pNo) document.getElementById("partNo").value = pNo;
-      if (lNo) {
-        document.getElementById("lotNo").value = lNo;
-        const match = lNo.match(/^([a-zA-Z]+)-?(\d+)/);
-        if (match) {
-          document.getElementById("machineId").value = `${match[1].toUpperCase()}-${match[2].padStart(2, '0')}`;
+      over10Box.classList.toggle("hidden", totalA <= 10);
+    }
+
+    document.querySelectorAll(".count-input, #monitorB").forEach(el => {
+      el.addEventListener("change", calcTotalSetting);
+      el.addEventListener("input", calcTotalSetting);
+    });
+
+    // ─────────────────────────────────────────────────────────────
+    // 5. ระบบปุ่มกดซ้าย-ขวา สำหรับข้อกำหนด 1 ถึง 9 (Light Mode)
+    // ─────────────────────────────────────────────────────────────
+    const c7OtherWrap = document.getElementById("c7OtherWrap");
+    const c7OtherInput = document.getElementById("c7OtherInput");
+    const c9OtherWrap = document.getElementById("c9OtherWrap");
+    const c9OtherInput = document.getElementById("c9OtherInput");
+
+    function syncSegmentGroup(group) {
+      const targetId = group.dataset.target;
+      const currentVal = document.getElementById(targetId).value;
+      const isSubItem = targetId.startsWith("c1_");
+      const heightCls = isSubItem ? "h-11 sm:h-12" : "h-12";
+
+      group.querySelectorAll(".seg-btn").forEach(btn => {
+        const isActive = currentVal !== "" && btn.dataset.val === currentVal;
+        const tone = btn.dataset.tone;
+        if (isActive) {
+          if (tone === "ok") {
+            btn.className = `seg-btn ${heightCls} rounded-xl text-sm font-extrabold bg-blue-600 text-white border-2 border-blue-600 shadow-md flex items-center justify-center transition active:scale-95`;
+          } else if (tone === "ng") {
+            btn.className = `seg-btn ${heightCls} rounded-xl text-sm font-extrabold bg-rose-600 text-white border-2 border-rose-600 shadow-md flex items-center justify-center transition active:scale-95`;
+          } else if (tone === "other") {
+            btn.className = `seg-btn ${heightCls} rounded-xl text-sm font-extrabold bg-amber-600 text-white border-2 border-amber-600 shadow-md flex items-center justify-center transition active:scale-95`;
+          } else {
+            btn.className = `seg-btn ${heightCls} rounded-xl text-sm font-extrabold bg-slate-700 text-white border-2 border-slate-700 shadow-md flex items-center justify-center transition active:scale-95`;
+          }
+        } else {
+          btn.className = `seg-btn ${heightCls} rounded-xl text-sm font-bold bg-white text-slate-700 border-2 border-slate-300 shadow-sm hover:bg-slate-100 hover:border-slate-400 flex items-center justify-center transition active:scale-95`;
+        }
+      });
+
+      const card = document.querySelector(`[data-card="${targetId}"]`);
+      if (card) {
+        const badge = card.querySelector(".unanswered-badge");
+        if (badge) badge.classList.toggle("hidden", currentVal !== "");
+        if (currentVal !== "") {
+          card.classList.remove("border-rose-400", "ring-2", "ring-rose-200");
         }
       }
 
-      document.getElementById("scanSuccessPill").classList.remove("hidden");
-      updateSummary();
+      if (targetId === "c7") {
+        c7OtherWrap.classList.toggle("hidden", currentVal !== "OTHER");
+      }
+      if (targetId === "c9") {
+        c9OtherWrap.classList.toggle("hidden", currentVal !== "OTHER");
+      }
     }
 
-    // 7. Form Submission to Google Apps Script
-    document.getElementById("auditForm").addEventListener("submit", function(e) {
+    function syncAllSegmentUI() {
+      document.querySelectorAll(".seg-group").forEach(syncSegmentGroup);
+    }
+
+    document.querySelectorAll(".seg-group").forEach(group => {
+      const targetId = group.dataset.target;
+      group.querySelectorAll(".seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById(targetId).value = btn.dataset.val;
+          syncSegmentGroup(group);
+          if (targetId === "c7" && btn.dataset.val === "OTHER") {
+            c7OtherInput.focus();
+          }
+          if (targetId === "c9" && btn.dataset.val === "OTHER") {
+            c9OtherInput.focus();
+          }
+        });
+      });
+    });
+
+    syncAllSegmentUI();
+
+    document.getElementById("btnCheckAllStd").addEventListener("click", () => {
+      document.getElementById("c1_1").value = "-";
+      document.getElementById("c1_2").value = "ไม่มี";
+      document.getElementById("c1_3").value = "ไม่มี";
+      document.getElementById("c1_4").value = "ไม่มี";
+      document.getElementById("c1_5").value = "-";
+      document.getElementById("c1_6").value = "ไม่มี";
+      document.getElementById("c2").value = "ตรง";
+      document.getElementById("c3").value = "มี";
+      document.getElementById("c4").value = "ถูกต้อง";
+      document.getElementById("c5").value = "แยก";
+      document.getElementById("c6").value = "ตรง";
+      document.getElementById("c7").value = "ตรง";
+      c7OtherInput.value = "";
+      document.getElementById("c8").value = "ครบ";
+      document.getElementById("c9").value = "-";
+      c9OtherInput.value = "";
+      syncAllSegmentUI();
+    });
+
+    // ─────────────────────────────────────────────────────────────
+    // 6. Section 4: Discard Card Interaction (Interactive Toggle)
+    // ─────────────────────────────────────────────────────────────
+    const discardCard = document.getElementById("discardCard");
+    const discardStatus = document.getElementById("discardStatus");
+    const discardIconWrap = document.getElementById("discardIconWrap");
+    const discardTitle = document.getElementById("discardTitle");
+    const discardDesc = document.getElementById("discardDesc");
+
+    discardCard.addEventListener("click", () => {
+      const isNowDiscarded = discardStatus.value !== "ทิ้งงานแล้ว";
+      discardStatus.value = isNowDiscarded ? "ทิ้งงานแล้ว" : "ยังไม่ทิ้งงาน";
+
+      if (isNowDiscarded) {
+        discardCard.className = "cursor-pointer group p-5 sm:p-8 text-center rounded-2xl border-2 border-emerald-500 bg-emerald-50 shadow-sm transition-all duration-300";
+        discardIconWrap.className = "w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-full flex items-center justify-center mb-2.5 bg-emerald-600 text-white scale-105 shadow-sm transition-all duration-300";
+        discardIconWrap.innerHTML = `<i data-lucide="check" class="w-7 h-7 sm:w-8 sm:h-8"></i>`;
+        discardTitle.className = "text-base sm:text-lg font-black mb-0.5 tracking-tight text-emerald-800";
+        discardTitle.innerText = "ยืนยันทิ้งชิ้นงานเรียบร้อยแล้ว";
+        discardDesc.className = "text-emerald-700 text-xs font-semibold uppercase tracking-wider";
+        discardDesc.innerText = "ตรวจสอบครบถ้วน — พร้อม Submit บันทึกข้อมูล";
+      } else {
+        discardCard.className = "cursor-pointer group p-5 sm:p-8 text-center rounded-2xl border-2 border-dashed border-slate-300 bg-white hover:border-slate-400 shadow-sm transition-all duration-300";
+        discardIconWrap.className = "w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-full flex items-center justify-center mb-2.5 bg-slate-100 text-slate-500 group-hover:scale-105 transition-all duration-300";
+        discardIconWrap.innerHTML = `<i data-lucide="trash-2" class="w-7 h-7 sm:w-8 sm:h-8"></i>`;
+        discardTitle.className = "text-base sm:text-lg font-black mb-0.5 tracking-tight text-slate-800";
+        discardTitle.innerText = "ขั้นตอนทิ้งชิ้นงาน Setting";
+        discardDesc.className = "text-slate-500 text-xs font-medium uppercase tracking-wider";
+        discardDesc.innerText = "กดเพื่อยืนยันว่าทิ้งชิ้นงานลงกล่องแดงเรียบร้อยแล้ว";
+      }
+      lucide.createIcons();
+    });
+
+    // ─────────────────────────────────────────────────────────────
+    // 7. Submit Form ส่งข้อมูลข้ามโดเมนเข้า Google Sheets
+    // ─────────────────────────────────────────────────────────────
+    document.getElementById("cncAuditForm").addEventListener("submit", function(e) {
       e.preventDefault();
 
-      if (!validateSection1(true)) return;
-      if (!validateSection2(null, true)) return;
-      if (!validateSection3(true)) return;
+      const checkIds = ["c1_1", "c1_2", "c1_3", "c1_4", "c1_5", "c1_6", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9"];
+      for (const id of checkIds) {
+        if (!document.getElementById(id).value) {
+          const card = document.querySelector(`[data-card="${id}"]`);
+          if (card) {
+            card.classList.add("border-rose-400", "ring-2", "ring-rose-200");
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          alert("กรุณาเลือกคำตอบในหัวข้อข้อกำหนด 1 ถึง 9 ให้ครบทุกข้อ");
+          return;
+        }
+      }
 
-      if (!isDiscarded) {
-        alert("กรุณากดยืนยันขั้นตอนทิ้งชิ้นงานก่อนส่งข้อมูล");
+      let c7FinalValue = document.getElementById("c7").value;
+      if (c7FinalValue === "OTHER") {
+        c7FinalValue = c7OtherInput.value.trim();
+        if (!c7FinalValue) {
+          c7OtherInput.focus();
+          alert("กรุณาลงค่าแรงดัน Bar ที่เช็คในข้อ 7");
+          return;
+        }
+      }
+
+      let c9FinalValue = document.getElementById("c9").value;
+      if (c9FinalValue === "OTHER") {
+        c9FinalValue = c9OtherInput.value.trim();
+        if (!c9FinalValue) {
+          c9OtherInput.focus();
+          alert("กรุณาระบุรายละเอียดเพิ่มเติมในข้อ 9");
+          return;
+        }
+      }
+
+      if (discardStatus.value !== "ทิ้งงานแล้ว") {
+        alert("กรุณากดคลิกที่กล่องเพื่อยืนยัน 'ทิ้งงานเรียบร้อยแล้ว' ก่อนทำการบันทึก");
         discardCard.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
+
+      const partVal = partNoInput.value.trim();
+      const lotVal = lotNoInput.value.trim();
+      if (!partVal || !lotVal) {
+        const ok = confirm("ยังไม่ได้กรอก Part No. หรือ Lot No. ให้ครบ\nต้องการบันทึกข้อมูลโดยเว้นว่างไว้หรือไม่?");
+        if (!ok) return;
+      }
+
+      const btnDesk = document.getElementById("btnSubmitDesktop");
+      const btnMob = document.getElementById("btnSubmitMobile");
+      [btnDesk, btnMob].forEach(b => {
+        b.disabled = true;
+        b.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> <span>กำลังบันทึก...</span>`;
+      });
+      lucide.createIcons();
 
       const bCut = Number(document.getElementById("basketCut").value) || 0;
       const bFull = Number(document.getElementById("basketFull").value) || 0;
@@ -1744,111 +1459,90 @@
       const bdFull = Number(document.getElementById("boardFull").value) || 0;
       const totalBoard = bdCut + bdFull;
       const totalA = bCut + bFull + totalBoard;
-      const monBRaw = document.getElementById("monitorB").value;
-      if (monBRaw === "") {
-        alert("กรุณาเลือกจำนวนชิ้นงานที่ Monitor Count (B)");
-        document.getElementById("monitorB").focus();
-        return;
-      }
-      const monB = Number(monBRaw) || 0;
-      const isEqual = (totalA === monB);
-
-      const over10ReasonVal = document.getElementById("reasonOver10").value.trim();
-      const leaderIdVal = document.getElementById("leaderId").value.trim();
-
-      if (totalA > 10) {
-        if (!over10ReasonVal) {
-          alert("จำนวนชิ้นงาน Setting เกิน 10 ชิ้น กรุณาระบุสาเหตุที่ใช้ชิ้นงานมากกว่า 10 ชิ้น");
-          document.getElementById("reasonOver10").focus();
-          return;
-        }
-        if (!leaderIdVal) {
-          alert("จำนวนชิ้นงาน Setting เกิน 10 ชิ้น กรุณาระบุรหัสพนักงาน Leader ผู้ควบคุม");
-          document.getElementById("leaderId").focus();
-          return;
-        }
-      }
-
-      const c7OtherText = document.getElementById("c7OtherInput").value.trim();
-      const c9OtherText = document.getElementById("c9OtherInput").value.trim();
-
-      if (checklistAnswers.c7 === "Other" && !c7OtherText) {
-        alert("ข้อ 7 เลือก Other กรุณาระบุรายละเอียด");
-        document.getElementById("c7OtherInput").focus();
-        return;
-      }
-
-      if (checklistAnswers.c9 === "Other" && !c9OtherText) {
-        alert("ข้อ 9 เลือก Other กรุณาระบุรายละเอียด");
-        document.getElementById("c9OtherInput").focus();
-        return;
-      }
+      const monitorB = Number(document.getElementById("monitorB").value) || 0;
+      const isEqual = totalA === monitorB;
 
       const payload = {
         auditType: document.getElementById("auditType").value,
-        techId: document.getElementById("techId").value.trim(),
-        partNo: document.getElementById("partNo").value.trim(),
-        lotNo: document.getElementById("lotNo").value.trim(),
+        techId: techIdInput.value.trim().toUpperCase(),
+        partNo: partVal,
+        lotNo: lotVal,
         finishTime: document.getElementById("finishTime").value,
-        c1_1: checklistAnswers.c1_1,
-        c1_2: checklistAnswers.c1_2,
-        c1_3: checklistAnswers.c1_3,
-        c1_4: checklistAnswers.c1_4,
-        c1_5: checklistAnswers.c1_5,
-        c1_6: checklistAnswers.c1_6,
-        c2: checklistAnswers.c2,
-        c3: checklistAnswers.c3,
-        c4: checklistAnswers.c4,
-        c5: checklistAnswers.c5,
-        c6: checklistAnswers.c6,
-        c7: checklistAnswers.c7 === "Other" ? c7OtherText : checklistAnswers.c7,
-        c8: checklistAnswers.c8,
-        c9: checklistAnswers.c9 === "Other" ? c9OtherText : checklistAnswers.c9,
-        c10_1: chk10_1 ? "✔" : "-",
-        c10_2: chk10_2 ? "✔" : "-",
+        c1_1: document.getElementById("c1_1").value,
+        c1_2: document.getElementById("c1_2").value,
+        c1_3: document.getElementById("c1_3").value,
+        c1_4: document.getElementById("c1_4").value,
+        c1_5: document.getElementById("c1_5").value,
+        c1_6: document.getElementById("c1_6").value,
+        c2: document.getElementById("c2").value,
+        c3: document.getElementById("c3").value,
+        c4: document.getElementById("c4").value,
+        c5: document.getElementById("c5").value,
+        c6: document.getElementById("c6").value,
+        c7: c7FinalValue,
+        c8: document.getElementById("c8").value,
+        c9: c9FinalValue,
+        c10_1: c10_1.checked ? "✔" : "-",
+        c10_2: c10_2.checked ? "✔" : "-",
         basketCut: bCut,
         basketFull: bFull,
         boardCut: bdCut,
         boardFull: bdFull,
         boardTotal: totalBoard,
         totalA: totalA,
-        monitorB: monB,
+        monitorB: monitorB,
         verifyResult: isEqual ? "เท่ากัน" : "ไม่เท่ากัน",
-        discardStatus: "ทิ้งงานแล้ว",
-        auditorId: document.getElementById("auditorId").value.trim(),
-        notEqualReason: !isEqual ? document.getElementById("reasonMismatch").value.trim() : "",
+        discardStatus: discardStatus.value,
+        auditorId: document.getElementById("auditorId").value.trim().toUpperCase(),
+        notEqualReason: !isEqual ? document.getElementById("notEqualReason").value : "",
         notEqualDiscard: !isEqual ? document.getElementById("notEqualDiscard").value : "",
-        notEqualAuditor: !isEqual ? document.getElementById("notEqualAuditor").value.trim() : "",
-        moreThan10Reason: totalA > 10 ? over10ReasonVal : "",
-        reasonOver10: totalA > 10 ? over10ReasonVal : "",
-        leaderId: totalA > 10 ? leaderIdVal : "",
-        leaderSign: totalA > 10 ? leaderIdVal : ""
+        notEqualAuditor: !isEqual ? document.getElementById("notEqualAuditor").value.trim().toUpperCase() : ""
       };
 
-      btnSubmit.disabled = true;
-      document.getElementById("btnSubmitText").innerText = "UPLOADING TO GOOGLE SHEETS...";
-
-      fetch(GAS_ENDPOINT_URL, {
+      fetch(APPS_SCRIPT_URL, {
         method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       })
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === "success") {
-          alert("✅ บันทึกข้อมูลเข้า Google Sheets เรียบร้อยแล้ว!\n(แถวที่บันทึก: " + (data.rowNumber || "-") + ")");
-          window.scrollTo(0, 0);
-          location.reload();
-        } else {
-          throw new Error(data.message || "เกิดข้อผิดพลาดในการบันทึก");
-        }
+      .then(() => {
+        alert("บันทึกข้อมูลเข้า Google Sheets สำเร็จเรียบร้อย!");
+        [btnDesk, btnMob].forEach(b => {
+          b.disabled = false;
+          b.innerHTML = `<span>SUBMIT AUDIT</span> <i data-lucide="send" class="w-4 h-4"></i>`;
+        });
+        lucide.createIcons();
+
+        document.getElementById("cncAuditForm").reset();
+        document.querySelectorAll(".seg-group").forEach(g => {
+          document.getElementById(g.dataset.target).value = "";
+        });
+        c7OtherInput.value = "";
+        c9OtherInput.value = "";
+        syncAllSegmentUI();
+        document.getElementById("scanBadge").classList.add("hidden");
+        updatePrefixVBtnStyle();
+        syncClearButtons();
+        calcTotalSetting();
+
+        discardStatus.value = "ยังไม่ทิ้งงาน";
+        discardCard.className = "cursor-pointer group p-5 sm:p-8 text-center rounded-2xl border-2 border-dashed border-slate-300 bg-white hover:border-slate-400 shadow-sm transition-all duration-300";
+        discardIconWrap.className = "w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-full flex items-center justify-center mb-2.5 bg-slate-100 text-slate-500 group-hover:scale-105 transition-all duration-300";
+        discardIconWrap.innerHTML = `<i data-lucide="trash-2" class="w-7 h-7 sm:w-8 sm:h-8"></i>`;
+        discardTitle.className = "text-base sm:text-lg font-black mb-0.5 tracking-tight text-slate-800";
+        discardTitle.innerText = "ขั้นตอนทิ้งชิ้นงาน Setting";
+        discardDesc.className = "text-slate-500 text-xs font-medium uppercase tracking-wider";
+        discardDesc.innerText = "กดเพื่อยืนยันว่าทิ้งชิ้นงานลงกล่องแดงเรียบร้อยแล้ว";
+        lucide.createIcons();
       })
       .catch(err => {
-        alert("❌ เกิดข้อผิดพลาดในการส่งข้อมูล: " + err.message);
-        btnSubmit.disabled = false;
-        document.getElementById("btnSubmitText").innerText = "SUBMIT AUDIT (บันทึกข้อมูลเข้า Google Sheets)";
+        alert("เกิดข้อผิดพลาดในการส่งข้อมูล: " + err);
+        [btnDesk, btnMob].forEach(b => {
+          b.disabled = false;
+          b.innerHTML = `<span>SUBMIT AUDIT</span> <i data-lucide="send" class="w-4 h-4"></i>`;
+        });
+        lucide.createIcons();
       });
-
     });
   </script>
 </body>
